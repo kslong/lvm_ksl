@@ -28,9 +28,14 @@ Description:
     above the 75th percentile of the exposure's median science spectrum
     in the band.  The value for a ring set is the median over its fibers.
 
-    The output is a table with one row per exposure and version, with
-    out_<band> = outer/inner - 1 and mid_<band> = middle/inner - 1 in
-    percent, and a printed summary (median and robust sigma per version).
+    The main result is rad_<band>: a fit of the per-fiber line flux of
+    each exposure by a plane plus a radial term (c3 * r^2), with stars
+    clipped at 4 sigma, given as the % change from the centre to the edge
+    of the IFU (97th percentile of r); gx_<band>, gy_<band> are the fitted
+    plane in % per 10 mm.  The table (one row per exposure and version)
+    also has the ring medians, out_<band> = outer/inner - 1 and
+    mid_<band> = middle/inner - 1 in percent.  The printed summary is the
+    median of rad_<band> per version.
 
     Options: -h prints this documentation; -root dir sets the redux
     directory (default $SAS_BASE_DIR/sdsswork/lvm/spectro/redux);
@@ -47,10 +52,11 @@ Primary routines:
 
 Notes:
 
-    A plane across the IFU is antisymmetric, so it cancels in the ring
-    medians; only radial terms are measured.  Stars are not removed, but
-    the ring medians are insensitive to them and the continuum is
-    subtracted.
+    Use rad_<band>, not the ring medians, to compare versions.  The ring
+    medians are biased when a large plane is present (as in 1.3.2, about
+    5 % per 10 mm), and the bias changes with the plane, which made the
+    twilight-gradient flats look as if they added a radial term in z
+    when they do not.
 
     First results (58 local exposures, 261116) are in the Obsidian note
     DRP-Data-Quality-1.3.2, section 261116.
@@ -60,6 +66,9 @@ History::
     261116 ksl Coding begun (with Claude), from a scratch check of
         whether the inner/outer ring sky-line differences seen in 1.2.1
         persist in 1.3.2 and in the new twilight-gradient flats.
+    261116 ksl Added the plane + radial fit (radial_fit, rad_/gx_/gy_
+        columns) and made it the printed summary; the ring medians are
+        biased by a large plane.
 
 '''
 
@@ -110,6 +119,8 @@ def measure(fname, rings):
         sm = h['SLITMAP'].data
         sci = (sm['targettype'] == 'science') & (sm['fibstatus'] == 0)
         ring = np.array(sm['ringnum'])
+        x = np.array(sm['xpmm'], dtype=float)
+        y = np.array(sm['ypmm'], dtype=float)
         for name, (lo, hi) in BANDS.items():
             s = slice(np.searchsorted(wave, lo - 30), np.searchsorted(wave, hi + 30))
             w = wave[s]
@@ -125,7 +136,30 @@ def measure(fname, rings):
                 vals[key] = np.nanmedian(lf[(ring >= rmin) & (ring <= rmax)])
             res[f'out_{name}'] = 100 * (vals['outer'] / vals['inner'] - 1)
             res[f'mid_{name}'] = 100 * (vals['middle'] / vals['inner'] - 1)
+            res[f'rad_{name}'], res[f'gx_{name}'], res[f'gy_{name}'] = radial_fit(lf, x, y, sci)
     return res
+
+
+def radial_fit(lf, x, y, sci, nsig=4.0, niter=3):
+    '''
+    Fit lf = c0 + c1*x + c2*y + c3*(r^2 - <r^2>) to the good science fibers,
+    clipping outliers (stars) at nsig robust sigma.  Returns the radial term
+    as the % change from the centre to the IFU edge (97th percentile of r),
+    and the plane gx, gy in % per 10 mm.
+    '''
+    r2 = x ** 2 + y ** 2
+    r2m = np.nanmean(r2[sci])
+    g = sci & np.isfinite(lf) & (lf > 0)
+    if g.sum() < 50:
+        return np.nan, np.nan, np.nan
+    for _ in range(niter):
+        A = np.vstack([np.ones(g.sum()), x[g], y[g], r2[g] - r2m]).T
+        c, *_ = np.linalg.lstsq(A, lf[g], rcond=None)
+        resid = lf - (c[0] + c[1] * x + c[2] * y + c[3] * (r2 - r2m))
+        sig = 1.4826 * np.nanmedian(np.abs(resid[g]))
+        g = g & (np.abs(resid) < nsig * sig)
+    rmax2 = np.percentile(r2[sci], 97)
+    return 100 * c[3] * rmax2 / c[0], 1000 * c[1] / c[0], 1000 * c[2] / c[0]
 
 
 def doit(versions, root='', out_name='', inner=(1, 9), middle=(10, 19), outer=(20, 25)):
@@ -164,7 +198,8 @@ def doit(versions, root='', out_name='', inner=(1, 9), middle=(10, 19), outer=(2
             r['drpver'] = v
             rows.append(r)
 
-    cols = ['expnum', 'drpver'] + [f'{k}_{b}' for b in BANDS for k in ('out', 'mid')]
+    cols = ['expnum', 'drpver'] + [f'{k}_{b}' for b in BANDS
+                                   for k in ('rad', 'gx', 'gy', 'out', 'mid')]
     xtab = Table(rows=[[r[c] for c in cols] for r in rows], names=cols)
     for c in cols[2:]:
         xtab[c].format = '.3f'
@@ -174,17 +209,18 @@ def doit(versions, root='', out_name='', inner=(1, 9), middle=(10, 19), outer=(2
     xtab.write(out_name, format='ascii.fixed_width_two_line', overwrite=True)
     print(f'Wrote {out_name}')
 
-    print('\nmedian (robust sigma) of outer/inner - 1 [%]; middle/inner - 1 in []')
-    print('version     ' + ''.join(f'{b:>24s}' for b in BANDS))
+    print('\nradial term (plane + r^2 fit), edge minus centre [%]: '
+          'median (error of the median)')
+    print('version     ' + ''.join(f'{b:>18s}' for b in BANDS))
     for v in versions:
         t = xtab[xtab['drpver'] == v]
         out = []
         for b in BANDS:
-            o = np.array(t[f'out_{b}'])
-            m = np.array(t[f'mid_{b}'])
-            rs = 1.4826 * np.nanmedian(np.abs(o - np.nanmedian(o)))
-            out.append(f'{np.nanmedian(o):+6.2f} ({rs:4.2f}) [{np.nanmedian(m):+5.2f}]')
-        print(f'{v:11s} ' + ''.join(f'{x:>24s}' for x in out))
+            q = np.array(t[f'rad_{b}'])
+            q = q[np.isfinite(q)]
+            err = 1.2533 * 1.4826 * np.median(np.abs(q - np.median(q))) / np.sqrt(len(q))
+            out.append(f'{np.median(q):+6.2f} ({err:.2f})')
+        print(f'{v:11s} ' + ''.join(f'{x:>18s}' for x in out))
     return xtab
 
 

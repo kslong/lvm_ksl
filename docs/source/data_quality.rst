@@ -738,13 +738,16 @@ IFU relative to the inner ring (rings 1-9, 10-19, 20-25 by default, as in
 ``SummarizeRings.py``), in four bands (b 5577, r OH 7240-7400, z
 8280-8480, z 9200-9600), from lvmCFrames, for one or more DRP versions
 and the exposures common to all of them.  The line flux of each science
-fiber is the continuum-subtracted flux summed over the sky-line pixels;
-the value for a ring set is the median over its fibers.
+fiber is the continuum-subtracted flux summed over the sky-line pixels.
 
-A plane across the IFU (such as the flat-field gradient) is
-antisymmetric and cancels in the ring medians, so this measures only
-**radial** terms, which ``FixFlatGradient.py`` and the large-scale model
-of :doc:`flat_field` do not touch.
+The main result is a fit, per exposure, of the per-fiber line flux by a
+plane plus a radial term (r\ :sup:`2`), with stars clipped, given as the
+change from the centre to the edge of the IFU.  This measures the
+**radial** part of the flat-field error, which ``FixFlatGradient.py``
+and the large-scale model of :doc:`flat_field` do not touch.  The ring
+medians (outer/inner, middle/inner) are also written, but they are
+biased when a large plane is present (as in 1.3.2), so they should not
+be used to compare versions.
 
 **Command line usage**::
 
@@ -753,14 +756,18 @@ of :doc:`flat_field` do not touch.
     # e.g. compare released and corrected reductions in a local tree
     RingSkyFlux.py -root ~/Projects/lvm_data/sas/sdsswork/lvm/spectro/redux 1.2.1,1.3.2,1.3.2fgB
 
-Writes a table (one row per exposure and version; ``out_<band>`` =
-outer/inner - 1 and ``mid_<band>`` = middle/inner - 1, in percent) and
-prints the median and robust sigma per version.  About 2 s per CFrame.
+Writes a table (one row per exposure and version; ``rad_<band>``, the
+radial term in %, edge minus centre; ``gx_<band>``, ``gy_<band>``, the
+plane in % per 10 mm; ``out_<band>``, ``mid_<band>``, the ring medians)
+and prints the median radial term per version.  About 2 s per CFrame.
 
-On 58 local exposures (261116) the outer/inner difference is below 1%
-in 1.2.1 and 1.3.2 (b about -0.7%, r +0.2 to +0.35%, z 0 to -0.7%),
-while the twilight-gradient flats (1.3.2fgB) add a radial term of
--1.1% (z 8300) and -1.7% (z 9400).
+On 58 local exposures (261116) the radial term is the same in 1.2.1,
+1.3.2, 1.3.2dev and with the twilight-gradient flats (1.3.2fgB): about
+-1.0% in b 5577, +0.3 to +0.4% in r OH, 0 to +0.2% at z 8300 and -0.8%
+at z 9400 (errors of the medians below 0.1%; measured with the flux
+summed over the whole band rather than the sky-line pixels only, which
+gave the same ring results).  The twilight-gradient
+flats differ from the 1.3.2 flats by an exact plane.
 
 **See Also:** :doc:`api/RingSkyFlux/index`, :doc:`summarize` (``SummarizeRings.py``)
 

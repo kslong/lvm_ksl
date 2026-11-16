@@ -56,14 +56,14 @@ Notes:
 
     It would also be straighforward to parallelize.
                                        
-History:
+History::
 
-231003 ksl Coding begun
-240406 ksl Reworked to add more info, and hopefully be more robust
-261108 ksl Added Focus, KMirror, Airmass, LabTemp (TESCIFO, TESCIKM, TESCIAM, LABTEMP); older Sum files need -redo
-261111 ksl Added SciTemp (TEMPSCI) and BenchTempO, BenchTempI (BENTEMPO, BENTEMPI from the
-    agcam sci coadd), to test whether the IFU instrument gradient follows the telescope
-    temperature rather than the focus; older Sum files need -redo
+    231003 ksl Coding begun
+    240406 ksl Reworked to add more info, and hopefully be more robust
+    261108 ksl Added Focus, KMirror, Airmass, LabTemp (TESCIFO, TESCIKM, TESCIAM, LABTEMP); older Sum files need -redo
+    261111 ksl Added SciTemp (TEMPSCI) and BenchTempO, BenchTempI (BENTEMPO, BENTEMPI from the
+        agcam sci coadd), to test whether the IFU instrument gradient follows the telescope
+        temperature rather than the focus; older Sum files need -redo
 
 '''
 

@@ -351,6 +351,46 @@ the other OH pair 0.39-0.41, and from the average of the last two
 
 **See Also:** :doc:`api/ApplyFlatModel/index`
 
+Twilight Flats: GetTwilights.py and TwilightFlats.py
+----------------------------------------------------
+
+Tools for remaking and measuring the twilight flats themselves, e.g. to
+see whether the instrument gradient is in the twilights, and at K-mirror
+angles other than the usual -135 deg.
+
+``GetTwilights.py`` finds twilight sequences in ``All_Data.txt`` (at
+least a few flats on one night at one K-mirror angle, with short and
+long exposures, which leaves out the dome-flat pairs) and downloads from
+Utah their raw frames, or the master calibrations that stage 1 needs for
+selected calibration epochs.
+
+**Command line usage**::
+
+    GetTwilights.py [-alldata All_Data.txt] [-after MJD] [-all] -list
+    GetTwilights.py [-alldata All_Data.txt] [-after MJD] -kmirror
+    GetTwilights.py [-alldata All_Data.txt] -range MJD EXPLO EXPHI [-range ...]
+    GetTwilights.py -masters EPOCH [EPOCH ...]
+
+``TwilightFlats.py`` makes twilight fiber flats with the current lvmdrp
+in a separate version tree (``LVMDRP_VERSION``), so the released
+calibrations are not touched: the per-exposure flats of whole nights
+(for measuring the twilight gradients), or stage 1 (the master twilight
+flats) of calibration epochs.  It calls ``create_twilight_fiberflats``
+directly, because ``drp calibrations fiberflats`` does not pass the
+calibration epochs.
+
+**Command line usage**::
+
+    TwilightFlats.py -link EPOCH [EPOCH ...]          # set up the tree first
+    TwilightFlats.py [-dry] -night MJD EPOCH
+    TwilightFlats.py [-np 4] -nights nights.txt
+    TwilightFlats.py [-dry] -epoch EPOCH [EPOCH ...]
+
+The per-exposure flats are then measured with ``drp calibrations
+qa-twilights --trends``.
+
+**See Also:** :doc:`api/GetTwilights/index`, :doc:`api/TwilightFlats/index`
+
 Notes
 -----
 
@@ -382,5 +422,7 @@ See Also
 - :doc:`api/SkyLinePlane/index` - API documentation
 - :doc:`api/SkyLinePlaneAnalysis/index` - API documentation
 - :doc:`api/FitFlatModel/index` - API documentation
+- :doc:`api/GetTwilights/index`, :doc:`api/TwilightFlats/index` - API documentation
+- :doc:`data_quality` - ``RingSkyFlux.py``, radial (ring) sky-line flux, which a plane cannot remove
 - :doc:`api/ApplyFlatModel/index` - API documentation
 - :doc:`api/FixFlatGradient/index` - API documentation

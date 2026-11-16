@@ -11,7 +11,7 @@ whole nights (for measuring the twilight gradients, e.g. at other K-mirror
 angles), or stage 1 (the master twilight flats) of calibration epochs, in a
 separate version tree.
 
-Command line usage (if any):
+Command line usage (if any)::
 
     usage: TwilightFlats.py [-h] -link EPOCH [EPOCH ...]
            TwilightFlats.py [-h] [-dry] -night MJD EPOCH

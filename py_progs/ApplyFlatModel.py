@@ -11,7 +11,7 @@ Synopsis:
     angle and the date) to DRP 1.3.2 lvmCFrames, optionally followed by a
     direct fit of what is left, and write corrected copies.
 
-Command line usage (if any):
+Command line usage (if any)::
 
     usage: ApplyFlatModel.py [-h] [-model coeffs.ecsv] [-outdir DIR | -outroot DIR]
                              [-calib DIR] [-direct] [-guard X] [-rguard X]
@@ -594,7 +594,7 @@ def write_summary(rows, summary):
 def quality_report(rows, nworst=10):
     '''
     Print the quality of the corrected exposures in rows (summary dicts or
-    table rows): median |plane| of 5577, r OH and z OH before and after,
+    table rows): median abs(plane) of 5577, r OH and z OH before and after,
     the fraction below 1 %/10 mm, the direct steps rejected, and the
     exposures with the largest held-out plane after the correction
     '''

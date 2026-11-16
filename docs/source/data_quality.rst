@@ -730,6 +730,40 @@ depends on arm (b/r: sp1 about +1.5%, sp3 about -1.5%; z: sp2 about
 
 **See Also:** :doc:`api/SkyLineFlatness/index`, :doc:`api/sky_gaussfit/index`
 
+RingSkyFlux.py — Radial Sky-Line Flux (Inner, Middle and Outer Rings)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Measures the sky-line flux of the outer and middle rings of the science
+IFU relative to the inner ring (rings 1-9, 10-19, 20-25 by default, as in
+``SummarizeRings.py``), in four bands (b 5577, r OH 7240-7400, z
+8280-8480, z 9200-9600), from lvmCFrames, for one or more DRP versions
+and the exposures common to all of them.  The line flux of each science
+fiber is the continuum-subtracted flux summed over the sky-line pixels;
+the value for a ring set is the median over its fibers.
+
+A plane across the IFU (such as the flat-field gradient) is
+antisymmetric and cancels in the ring medians, so this measures only
+**radial** terms, which ``FixFlatGradient.py`` and the large-scale model
+of :doc:`flat_field` do not touch.
+
+**Command line usage**::
+
+    RingSkyFlux.py [-h] [-root dir] [-out whatever] [-inner 1 9] [-middle 10 19] [-outer 20 25] ver1[,ver2,...]
+
+    # e.g. compare released and corrected reductions in a local tree
+    RingSkyFlux.py -root ~/Projects/lvm_data/sas/sdsswork/lvm/spectro/redux 1.2.1,1.3.2,1.3.2fgB
+
+Writes a table (one row per exposure and version; ``out_<band>`` =
+outer/inner - 1 and ``mid_<band>`` = middle/inner - 1, in percent) and
+prints the median and robust sigma per version.  About 2 s per CFrame.
+
+On 58 local exposures (261116) the outer/inner difference is below 1%
+in 1.2.1 and 1.3.2 (b about -0.7%, r +0.2 to +0.35%, z 0 to -0.7%),
+while the twilight-gradient flats (1.3.2fgB) add a radial term of
+-1.1% (z 8300) and -1.7% (z 9400).
+
+**See Also:** :doc:`api/RingSkyFlux/index`, :doc:`summarize` (``SummarizeRings.py``)
+
 FixFlatGradient.py — Correct DRP 1.3.2 CFrames for the Dropped Flat-Field Gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

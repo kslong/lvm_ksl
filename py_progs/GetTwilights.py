@@ -10,7 +10,7 @@ Find twilight flat sequences in All_Data.txt, in particular those at K-mirror
 angles other than the usual -135 deg, and download their raw frames, or the
 master calibrations of selected calibration epochs, from Utah.
 
-Command line usage (if any):
+Command line usage (if any)::
 
     usage: GetTwilights.py [-h] [-alldata All_Data.txt] [-after MJD] [-all] -list
            GetTwilights.py [-h] [-alldata All_Data.txt] [-after MJD] -kmirror

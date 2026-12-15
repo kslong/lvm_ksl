@@ -16,7 +16,8 @@ Command line usage (if any):
 
     where -h prints out this help, -median constructs the median instead of the average spectrum,
     -sum constructs the sum instead of the median or average, and -root whatever prepends a root
-    to the standard file name. exp_no is the exposure. ra and dec are the desired right ascension,
+    to the standard file name. filename is an RSS file, or an exposure number, for which
+    the newest lvmSFrame under $SAS_BASE_DIR is used. ra and dec are the desired right ascension,
     written either in degrees or in h:m:s d:m:s. [rmin] is an optional inner radius (in arcsec),
     and [rmax] is an optional outer radius (in arcsec). -back a1 a2 subtracts a background where
     a1 and a2 give the inner and outer radius (in arcsec).
@@ -56,9 +57,12 @@ Notes:
     The routine also produces a regiong file that shows
     what fibers were used.
                                        
-History:
+History::
 
-231212 ksl Coding begun
+    231212 ksl Coding begun
+    261215 ksl An exposure number is located with LocateData.find_em (the
+               newest lvmSFrame under $SAS_BASE_DIR) instead of the removed
+               LocateReduced.py; dropped the unused fib2radec import
 
 '''
 
@@ -73,9 +77,7 @@ from astropy.coordinates import SkyCoord
 import astropy.units as u
 import matplotlib.pyplot as plt
 
-import fib2radec
-
-from LocateReduced import read_drpall,find_em
+from LocateData import find_em
 
 
 import re
@@ -361,14 +363,12 @@ def steer(argv):
 
     if filename.count('fits')==0:
         exp_no=int(filename)
-        drpall=read_drpall()
-        xlocate=find_em(drpall,exp_no,exp_no)
-        try:
-            filename=xlocate['location'][0]
-            print('Found location for %d on mjd %d' % (exp_no,xlocate['mjd'][0]))
-        except:
-            print('Error: Could not find file for exposure %d in drpall.fits' % exp_no)
+        xlocate=find_em(exp_no,exp_no,file_type='SFrame')
+        filename=xlocate['Location'][0]
+        if filename=='Unknown':
+            print('Error: Could not find the SFrame for exposure %d under $SAS_BASE_DIR' % exp_no)
             return
+        print('Found location for %d: %s' % (exp_no,filename))
 
     if os.path.isfile(filename)==False:
         xfilename='%s/%s' % (XTOP,filename)

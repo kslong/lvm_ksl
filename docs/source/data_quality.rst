@@ -38,9 +38,9 @@ what they actually check rather than listed alphabetically:
   (STD/MOD methods) and Gaia-matched field stars (SCI method) agree
   with their Gaia reference spectra, and how well the three
   flux-calibration methods agree with each other (``eval_standard.py``).
-- **Sky telescope pointing** — whether a sky exposure's recorded
-  position actually agrees with the sky field name it was labelled with
-  (``SummarizeSkyHdr.py``, ``check_sky_positions.py``).
+- **Sky telescope pointing** — the positions each sky exposure reported,
+  was commanded to and was finally assigned by the astrometry
+  (``SummarizeSkyHdr.py``).
 - **Combined quality report** — a single-exposure HTML report combining
   header overview, sky subtraction, and flux calibration checks, for
   the sky-subtracted lvmSFrame (``QualSFrame.py``) or, before sky
@@ -654,9 +654,7 @@ Applied to ``sky_gaussfit.py`` fits of an **lvmCFrame** instead of an
 SFrame, the flux maps show the raw sky-line flux in every fiber, i.e. the
 instrument's fiber-to-fiber flatness rather than subtraction residuals.
 The fixed ±2 % colour range suits the bright lines (about 2 % rms fiber
-scatter); the faint OH lines are noise-dominated at that stretch.  To
-compare many exposures quantitatively, use ``SkyLineFlatness.py`` (see
-Instrument Flatness below).
+scatter); the faint OH lines are noise-dominated at that stretch.
 
 
 Instrument Flatness
@@ -729,47 +727,6 @@ depends on arm (b/r: sp1 about +1.5%, sp3 about -1.5%; z: sp2 about
 -1.5%), stable to a few tenths of a percent.
 
 **See Also:** :doc:`api/SkyLineFlatness/index`, :doc:`api/sky_gaussfit/index`
-
-RingSkyFlux.py — Radial Sky-Line Flux (Inner, Middle and Outer Rings)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Measures the sky-line flux of the outer and middle rings of the science
-IFU relative to the inner ring (rings 1-9, 10-19, 20-25 by default, as in
-``SummarizeRings.py``), in four bands (b 5577, r OH 7240-7400, z
-8280-8480, z 9200-9600), from lvmCFrames, for one or more DRP versions
-and the exposures common to all of them.  The line flux of each science
-fiber is the continuum-subtracted flux summed over the sky-line pixels.
-
-The main result is a fit, per exposure, of the per-fiber line flux by a
-plane plus a radial term (r\ :sup:`2`), with stars clipped, given as the
-change from the centre to the edge of the IFU.  This measures the
-**radial** part of the flat-field error, which ``FixFlatGradient.py``
-and the large-scale model of :doc:`flat_field` do not touch.  The ring
-medians (outer/inner, middle/inner) are also written, but they are
-biased when a large plane is present (as in 1.3.2), so they should not
-be used to compare versions.
-
-**Command line usage**::
-
-    RingSkyFlux.py [-h] [-root dir] [-out whatever] [-inner 1 9] [-middle 10 19] [-outer 20 25] ver1[,ver2,...]
-
-    # e.g. compare released and corrected reductions in a local tree
-    RingSkyFlux.py -root ~/Projects/lvm_data/sas/sdsswork/lvm/spectro/redux 1.2.1,1.3.2,1.3.2fgB
-
-Writes a table (one row per exposure and version; ``rad_<band>``, the
-radial term in %, edge minus centre; ``gx_<band>``, ``gy_<band>``, the
-plane in % per 10 mm; ``out_<band>``, ``mid_<band>``, the ring medians)
-and prints the median radial term per version.  About 2 s per CFrame.
-
-On 58 local exposures (261116) the radial term is the same in 1.2.1,
-1.3.2, 1.3.2dev and with the twilight-gradient flats (1.3.2fgB): about
--1.0% in b 5577, +0.3 to +0.4% in r OH, 0 to +0.2% at z 8300 and -0.8%
-at z 9400 (errors of the medians below 0.1%; measured with the flux
-summed over the whole band rather than the sky-line pixels only, which
-gave the same ring results).  The twilight-gradient
-flats differ from the 1.3.2 flats by an exact plane.
-
-**See Also:** :doc:`api/RingSkyFlux/index`, :doc:`summarize` (``SummarizeRings.py``)
 
 FixFlatGradient.py — Correct DRP 1.3.2 CFrames for the Dropped Flat-Field Gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -904,14 +861,12 @@ archive.
 Sky Telescope Pointing
 ------------------------
 
-Checks whether a sky exposure's *recorded* telescope position actually
-agrees with the sky field name it was *labelled* with, at each stage of
-the DRP's astrometry processing.  This grew out of a real, confirmed
-data-quality bug: some SkyE/SkyW exposures carry a field name that
-doesn't match where the telescope was actually pointed — most commonly a
-clean east/west name swap, but also partial and unexplained variants
-(see ``check_sky_positions.py``'s module docstring history for the full
-diagnostic trail).
+Tools for checking where the sky telescopes actually pointed.  This grew
+out of a real, confirmed data-quality problem: some SkyE/SkyW exposures
+carry a field name that doesn't match where the telescope was actually
+pointed.  ``SummarizeSkyHdr.py`` extracts the positions;
+``check_sky_positions.py``, which compares them with the field names, is a
+development tool (see :doc:`dev_data_quality`).
 
 SummarizeSkyHdr.py — Per-Exposure Astrometry Keyword Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -924,7 +879,8 @@ what was *commanded*, and the final *adopted* (astrometry-refined)
 position — plus the astrometry-source quality flags (SCIASRC/SKYEASRC/
 SKYWASRC).  drpall itself only ever stores the adopted position, so this
 is the tool that makes the earlier pipeline stages visible for
-diagnosis; ``check_sky_positions.py`` is what actually checks them.
+diagnosis; ``check_sky_positions.py`` (see :doc:`dev_data_quality`) is
+what actually checks them.
 
 **Command line usage**::
 
@@ -986,81 +942,6 @@ A FITS file with three extensions:
     SummarizeSkyHdr.py 7325 48860 1
 
 
-check_sky_positions.py — Sky Field Name/Position Cross-Check
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Cross-references the recorded skye/skyw positions in a drpall file (or a
-``SummarizeSkyHdr.py`` output file) against the nominal catalog positions
-in ``final_sky_tiles.csv``, to find exposures where a sky field's
-recorded position doesn't match its own name.  Every problem exposure is
-classified as ``Swapped`` (skye and skyw's names are cleanly crossed with
-each other), ``HalfMatch`` (only one direction of that crossing holds —
-suggestive of a shifted-by-one-slot pattern rather than a clean swap), or
-``Unknown`` (no recognized pattern).
-
-**Command line usage**::
-
-    check_sky_positions.py [-csv FILE] [-tol DEG] [-out FILE]
-                           [-postype reported|commanded|adopted] [drpall_file]
-
-**Arguments:**
-
-drpall_file
-    A drpall FITS file (default: ``drpall-1.2.1.fits``), or a
-    ``SummarizeSkyHdr.py`` output file if ``-postype`` is anything other
-    than ``adopted``.
-
-**Options:**
-
--h
-    Print help and exit.
-
--csv FILE
-    Sky tile position catalog (default: ``final_sky_tiles.csv``).
-
--tol DEG
-    Agreement tolerance in degrees (default: 0.1).
-
--out FILE
-    Override the per-exposure problem table's output filename (default:
-    ``sky_problem_check_<drpall stem>[_<postype>].tab``).
-
--postype T
-    Which of the three recorded sky-telescope positions to check against
-    — ``reported``, ``commanded``, or ``adopted`` (default; the only one
-    that works on a plain ``drpall-*.fits``).  ``reported``/``commanded``
-    require a ``SummarizeSkyHdr.py`` output file's SKY_HDR extension.
-    Comparing across postype values traces which DRP stage a mismatch
-    first appears at.
-
-**Output:**
-
-Two ASCII fixed-width tables are always written together:
-
-- ``sky_problem_check_<drpall stem>[_<postype>].tab`` — one row per
-  problem exposure: tileid, mjd, expnum, filename, skye_name, skyw_name,
-  each side's real nearest-catalog position, problem_type, and (when
-  available) the SCIASRC/SKYEASRC/SKYWASRC astrometry-quality flags.
-- ``sky_position_check_<drpall stem>[_<postype>].tab`` — one row per
-  catalog field: how many times it was labelled, how often that label
-  was correct, and a breakdown of the incorrect ones into Swapped/
-  HalfMatch/Unexplained, plus how many times the field's real position
-  was observed under any label (and how many of those were mislabeled).
-
-Both are also printed to the terminal, each followed by a summary
-(problem counts by type for the per-exposure table; clean/Swapped/
-HalfMatch/Unexplained field counts for the per-name table).
-
-**Example**::
-
-    # Check the adopted (final) positions in a plain drpall file
-    check_sky_positions.py drpall-1.2.1.fits
-
-    # Trace the same check back to the commanded stage, loosening the
-    # tolerance to 1 degree
-    check_sky_positions.py -postype commanded -tol 1 SummarizeSkyHdr_1.2.1_7325_48860_1.fits
-
-
 Combined Quality Report
 -------------------------
 
@@ -1092,7 +973,7 @@ flux-calibrated standard-star vs. Gaia comparison. Renamed from
 
 The sky-subtraction sections use only the file's FLUX, SKY, IVAR and
 MASK, so an SFrame-layout file written by any sky-subtraction method
-(e.g. ``SkySubPatch.py``, or ``SubstituteSky.py`` + ``RunSky.py``) is
+(e.g. ``SubstituteSky.py`` + ``RunSky.py``) is
 judged the same way as a DRP lvmSFrame.
 
 **Command line usage**::
@@ -1285,7 +1166,6 @@ See Also
 - :doc:`api/eval_sky/index` - API documentation
 - :doc:`api/eval_standard/index` - API documentation
 - :doc:`api/SummarizeSkyHdr/index` - API documentation
-- :doc:`api/check_sky_positions/index` - API documentation
 - :doc:`api/QualSFrame/index` - API documentation
 - :doc:`api/QualCFrame/index` - API documentation
 - :doc:`flat_field` - Per-exposure measurement, model and correction of the large-scale flat field

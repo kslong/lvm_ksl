@@ -17,6 +17,9 @@ the package and the documeantion useful as well.  Note that some of the routines
 are well developed in the sense that Knox has used them multiple times and some
 are experimwenatls.  Those that have detailed documantion are the most reliable.
 
+Routines written while developing the LVM data reduction pipeline are in
+``py_dev/`` and are described separately, in :doc:`dev_tools`.
+
 
 
 .. toctree::
@@ -38,4 +41,5 @@ are experimwenatls.  Those that have detailed documantion are the most reliable.
    region_files
    region_spectra
    mc_snr_analysis
+   dev_tools
 

@@ -208,7 +208,7 @@ import astropy.units as u
 from lvm_ksl import quick_map
 import plotly.graph_objects as go
 from scipy.optimize import curve_fit
-from lvm_ksl.GetSkyCont import load_mask, _interp_mask_to_wave
+from lvm_ksl.skycont_lib import load_mask, _interp_mask_to_wave
 from plotly.subplots import make_subplots
 from lvm_ksl import eval_standard
 from lvm_ksl.eval_standard import get_header_value, get_header_string

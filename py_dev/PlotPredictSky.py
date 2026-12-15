@@ -92,7 +92,7 @@ _pre_args, _ = _pre.parse_known_args()
 
 sys.path.insert(0, _pre_args.py_progs_dir)
 from PlotSpec import get_sky_mask  # noqa: E402
-from GetSkyCont import _interp_mask_to_wave  # noqa: E402
+from skycont_lib import _interp_mask_to_wave  # noqa: E402
 
 LOG_FLOOR = 1e-16
 CEIL_PERCENTILE = 99.0

@@ -7,6 +7,8 @@ These tools generate theoretical sky spectra using the ESO Sky Model and
 the PALACE airglow model, which can be compared to observed sky spectra
 for validation.  See :doc:`sky_models` for an overview of these models
 and of the semi-empirical machine-learning approach built on PALACE.
+``PalaceObs.py``, the PALACE counterpart of ``EsoSkyObs.py``, is a
+development tool (see :doc:`dev_sky_tools`).
 
 
 EsoSkyObs.py
@@ -148,139 +150,6 @@ modeled sky to Paranal's real geographic location, not just its altitude
 **See Also:** :doc:`api/EsoSkyObs/index`
 
 
-PalaceObs.py
-------------
-
-Generates a predicted airglow spectrum for a given RA, Dec, and time using
-the PALACE model (Noll et al. 2025, "PALACE v1.0: Paranal Airglow Line And
-Continuum Emission model"), in the same physical-unit, homogenized output
-convention as EsoSkyObs.py, for direct comparison.  PALACE is an external
-dependency, not vendored in this repository -- see Readme.md for
-installation.
-
-**Usage**::
-
-    PalaceObs.py [-h] [-srf VALUE] [-species S1,S2,...] [-out ROOT] ra dec obstime
-
-**Arguments:**
-
-ra, dec
-    Sky position in degrees.
-
-obstime
-    UTC observation time, e.g. ``2023-08-29T03:20:43.668``.
-
-**Options:**
-
--h
-    Print help and exit.
-
--srf VALUE
-    Solar radio flux in sfu; default is looked up from ``data/solar.txt``
-    via ``GetSolar.get_flux``.
-
--species S1,S2
-    Comma-separated species to predict individually; default is all nine
-    (OH, O2, HO2, FeO, Na, K, O, N, H).
-
--out ROOT
-    Output FITS filename root; default is ``SkyP_<mjd>_<ra>_<dec>``,
-    matching EsoSkyObs.py's ``SkyE_`` naming convention.
-
-**Output FITS structure:**
-
-.. list-table::
-   :header-rows: 1
-   :widths: 25 75
-
-   * - Column
-     - Description
-   * - ``WAVE``
-     - wavelength [Angstrom], PALACE's own native grid truncated to the
-       LVM range (0.36-0.98 micron) and generated at fine native
-       resolution (R~20000)
-   * - ``FLUX``, ``FLUX_LCO``
-     - total airglow flux, above the atmosphere / as observed on the
-       ground at LCO
-   * - ``LINES``, ``LINES_LCO``
-     - PALACE's own total line emission, above the atmosphere / at LCO --
-       matches ESO's flux_ael
-   * - ``DIFFUSE``, ``DIFFUSE_LCO``
-     - PALACE's own total continuum emission (3 components: HO2, FeO,
-       and O2's own separate continuum), above the atmosphere / at LCO --
-       matches ESO's flux_arc
-   * - ``OH``, ``O2``, ``HO2``, ``FeO``, ``NA``, ``K``, ``O``, ``N``, ``H``
-     - per-species contribution to FLUX (above the atmosphere only)
-
-All flux columns are in erg/s/cm^2/Angstrom for one LVM fiber.  The
-primary header records ``RA``, ``DEC``, ``OBSTIME``, ``MSOLFLUX``, and
-``ENGINE='palace'``.
-
-**Requirements:**
-
-The PALACE Python package (external dependency; see Readme.md).
-
-**Notes:**
-
-Both the local ESO Sky Model and PALACE compute the sky as it would
-actually be observed on the ground; FLUX/LINES/DIFFUSE here are the
-above-the-atmosphere value (PALACE's own ``isatm=False``), with the
-as-observed value in the ``_LCO`` columns (``isatm=True``).  Since ESO's
-own LINES column is not currently divided by the transmission (see
-EsoSkyObs.py Notes), today PALACE's ``LINES_LCO`` (not ``LINES``) matches
-ESO's LINES like-for-like, while PALACE's ``DIFFUSE`` (not
-``DIFFUSE_LCO``) matches ESO's DIFFUSE (which *is* divided by the
-transmission) -- an inconsistency inherited from ESO's side, not PALACE's.
-
-LINES/DIFFUSE are built from PALACE's own internal line-table/continuum-
-table split (calling ``readdata``/``calcscalfac``/``scalelines``/
-``scalecont``/``corratmlines``/``corratmcont``/``calclinspec``/
-``calccontspec``/``convolvelsf`` directly, stopping short of the final
-line+continuum sum), not by summing whole species: PALACE's public
-``species=`` selector operates on whole species, and O2 has its own
-separate continuum component (``palace_cont.fits``' own header:
-``NCONT=3``, ``CHEM3='O2'``, ``VARID3='O2Ac'``) in addition to its line
-emission, so a per-species line/continuum classification would silently
-fold that continuum into LINES.
-
-``FLUX_LCO`` can come out very slightly *brighter* than ``FLUX`` in
-places -- not a bug: PALACE's own ``isatm=True`` scattering correction
-includes a van-Rhijn/in-scattering term for the extended airglow layer
-that can slightly exceed unit transmission at some zenith angles/
-wavelengths (light scattered into the line of sight from the rest of the
-sky outweighing light scattered out of it).
-
-If your local ``$ESO_SKY_MODEL`` install's airglow continuum data file
-has been patched to use PALACE's own continuum shape (check
-``sm_filenames.dat``'s ``acontname`` entry), verify its absolute scaling
-carefully before comparing ESO's local-engine DIFFUSE against PALACE's --
-a stale legacy scale factor left over from the original (much cruder)
-ESO continuum template can inflate the local engine's DIFFUSE relative to
-PALACE's by a large factor while leaving the wavelength *shape* similar
-(scale and shape errors look very different, which is how this was first
-noticed). Diagnosed and fixed in this way on 2026-07-10 for this
-project's own ``$ESO_SKY_MODEL`` install: the patched ``palace_cont.dat``
-carried its predecessor ``airglow_cont.dat``'s ``scale`` header value
-unchanged even though the tabulated continuum was no longer normalized to
-1.0 at the model's 0.543 micron reference wavelength, and the corrected
-absolute level (informed by comparison with real LVM data, not the
-ESO/PALACE ratio alone) needed a further empirical adjustment beyond that
-units fix -- see the ``scale`` header value and the backup copies kept
-alongside ``palace_cont.dat`` in that installation's ``data/`` directory
-for the full history.
-
-**See Also:** :doc:`api/PalaceObs/index`
-
-
-.. note::
-   SkyCalcObs.py and SkyModelObs.py (the two previously separate
-   approaches EsoSkyObs.py unified above) were retired and removed on
-   2026-07-11: everything that used them (EsoSkyObs.py itself,
-   PalaceObs.py, SkySepESO.py, MakeMoonBase.py) has been migrated to
-   EsoSkyObs.py/its ``get_info_las_campanas``.  Use EsoSkyObs.py's
-   ``-engine local``/``-engine remote`` in their place.
-
-
 Typical Workflow
 ----------------
 
@@ -300,4 +169,3 @@ See Also
 - :doc:`sky_methods` - ``SkySepESO.py`` and ``SkySepPalace.py``, which use
   these models for sky subtraction
 - :doc:`api/EsoSkyObs/index` - API documentation
-- :doc:`api/PalaceObs/index` - API documentation

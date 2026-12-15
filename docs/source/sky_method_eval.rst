@@ -5,8 +5,8 @@ This page is part of :doc:`sky_subtraction`.
 
 The tools here measure how well a
 sky-subtraction method removes the sky: ``SkySub_eval.py`` compares the
-output files of the methods in :doc:`sky_methods` (and the
-science-field methods in :doc:`sky_from_science`) side by side, and
+output files of the science-field methods in :doc:`sky_from_science`
+and of the development methods in :doc:`sky_methods` side by side, and
 ``sky_residual_eval.py`` scores any predicted sky spectrum against the
 observed one, independent of how the prediction was made.
 
@@ -15,8 +15,9 @@ SkySub_eval.py
 --------------
 
 Evaluate sky subtraction quality for one or more output FITS files
-produced by SkySubOrig, SkySubDrp, SkySubDev1, SkySubDev2, or SkySepESO.
-When multiple files are given they are overlaid in the same figures for
+produced by SkySubSci.py or SummarizeSciSky.py (:doc:`sky_from_science`)
+or by the development methods SkySubOrig, SkySubDrp, SkySubDev1,
+SkySubDev2 and SkySepESO (:doc:`sky_methods`).  When multiple files are given they are overlaid in the same figures for
 direct method comparison.
 
 **Usage**::
@@ -270,47 +271,13 @@ Subtracted-row statistics above; no backup is created.
 **See Also:** :doc:`api/SkySub_eval/index`
 
 
-Comparing Sky Subtraction Methods
-----------------------------------
+Comparing the Development Methods
+---------------------------------
 
-A typical workflow for running the XCframe methods on a single file and
-comparing the results::
-
-    # 1. Build the sky-line mask (if not already present)
-    palace_make_mask.py XCframe_file.fits
-
-    # 2. Run the subtraction methods (SkySubRun.py avoids tracking each
-    #    routine's own output-naming convention by hand)
-    SkySubRun.py -routine orig  XCframe_file.fits
-    SkySubRun.py -routine drp   XCframe_file.fits
-    SkySubRun.py -routine dev1  XCframe_file.fits -mask sky_mask.fits
-    SkySubRun.py -routine dev2  XCframe_file.fits
-    SkySubRun.py -routine dev3  XCframe_file.fits
-    SkySepESO.py XCframe_file.fits -delta 50   # slow; use -delta for a quick look
-
-    # 3. Evaluate and compare in a single HTML file
-    SkySub_eval.py -out compare \
-        sky_runs/orig/XCframe_file_orig_farlines_nearcont.fits \
-        sky_runs/drp/XCframe_file_drp_farlines_nearcont.fits \
-        sky_runs/dev1/XCframe_file_dev1_farlines_nearcont.fits \
-        sky_runs/dev2/XCframe_file_dev2_scilines_nearcont.fits \
-        sky_runs/dev3/XCframe_file_dev3_farlines_nearcont.fits \
-        XCframe_file_eso_farlines_nearcont.fits
-
-Open ``compare_eval.html`` in a browser.  Figure 1 overlays the median
-spectra for all methods; Figure 4 (Sky Line Subtraction section) shows
-the per-spectrum HF RMS ratio for each diagnostic window; Figures 5/6
-(Continuum Separation section) show per-arm continuum-fit quality for the
-methods that record it (SkySubOrig, SkySubDev1, SkySubDev2, SkySepESO) —
-together these make it straightforward to identify which method best
-suppresses sky lines *and* which best separates continuum from lines for
-the observation.
-
-This tells you how well a method suppresses *airglow* residuals, but
-nothing about whether it also distorts or destroys real *nebular* signal
-on the science fiber — a method that oversubtracts is invisible to a
-generic sky-residual metric, since the airglow residual it's built from
-looks equally good either way.  For that question, see :doc:`sky_nebular_eval`.
+A worked comparison of the sky-subtraction methods tried while developing
+the DRP (run with ``SkySubRun.py`` and evaluated together with
+``SkySub_eval.py``) is in the "Comparing Sky Subtraction Methods" section
+of :doc:`sky_methods`.
 
 
 sky_residual_eval.py

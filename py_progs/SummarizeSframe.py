@@ -93,7 +93,7 @@ import numpy as np
 import os
 from astropy.table import Table
 from astropy.wcs import WCS
-from GetSkyCont import load_mask
+from skycont_lib import load_mask
 from SummarizeCframe import combine_pixel, combine_fiber
 
 

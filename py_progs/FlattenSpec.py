@@ -118,7 +118,7 @@ import numpy as np
 from astropy.io import ascii
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from GetSkyCont import build_design_matrix, fit_continuum, _interp_mask_to_wave
+from skycont_lib import build_design_matrix, fit_continuum, _interp_mask_to_wave
 from PlotSpec import get_sky_mask, DEFAULT_MASK_FILE, _usage_from_doc
 
 

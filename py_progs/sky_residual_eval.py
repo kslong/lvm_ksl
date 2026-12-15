@@ -213,7 +213,7 @@ from astropy.io import fits
 from astropy.table import Table, vstack
 from scipy.optimize import curve_fit
 
-from GetSkyCont import load_mask, _interp_mask_to_wave, ARM_EVAL_RANGES, arm_continuum_stats
+from skycont_lib import load_mask, _interp_mask_to_wave, ARM_EVAL_RANGES, arm_continuum_stats
 
 # Same convention as SkyObsESOCompare.py/SkyObsESOStack.py: default to the
 # repo's own clean-pixel mask rather than requiring -mask every time.

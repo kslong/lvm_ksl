@@ -305,8 +305,7 @@ Run on an **lvmCFrame** (before sky subtraction) instead, the airglow-line
 fits measure the raw sky in every fiber; since the sky is essentially
 uniform over the IFU, their fiber-to-fiber variation measures the
 instrument's flatness.  That is the first step of the sky-flatness
-workflow (``SkyLineFlatness.py``; see Instrument Flatness in
-:doc:`data_quality`).
+workflow (see Instrument Flatness in :doc:`data_quality`).
 
 **Usage**::
 
@@ -446,7 +445,7 @@ parallelism for debugging.
     # Fit individual ASCII spectra (no velocity shift)
     sky_gaussfit.py spectrum1.txt spectrum2.txt
 
-    # Fit the raw (un-subtracted) sky lines in a CFrame, for SkyLineFlatness.py
+    # Fit the raw (un-subtracted) sky lines in a CFrame
     sky_gaussfit.py -np 8 -out skyfit_CF_14405 lvmCFrame-00014405.fits
 
 

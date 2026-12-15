@@ -319,7 +319,7 @@ from scipy.ndimage import gaussian_filter1d
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
-    from GetSkyCont import load_mask, _interp_mask_to_wave
+    from skycont_lib import load_mask, _interp_mask_to_wave
     _HAVE_MASK = True
 except ImportError:
     _HAVE_MASK = False

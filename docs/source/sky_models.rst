@@ -1,6 +1,8 @@
 Physically Based Sky Models
 ===========================
 
+This page is part of :doc:`dev_tools`; the routines on it are in ``py_dev/``.
+
 The DRP, and most of the tools in :doc:`sky_subtraction`, estimate the
 sky in the science field from the two sky telescopes (SkyE and SkyW)
 observed at the same time. This page is about a different idea: predict

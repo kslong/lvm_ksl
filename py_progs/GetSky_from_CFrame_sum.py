@@ -114,7 +114,7 @@ import numpy as np
 from astropy.io import fits
 from astropy.table import Table, vstack
 
-from check_sky_positions import load_csv_positions, nearest_catalog_match
+from skypos_lib import load_csv_positions, nearest_catalog_match
 
 # Default sky-tile position catalog used to weed out spectra whose recorded
 # skye_ra/skye_dec or skyw_ra/skyw_dec do not actually correspond to the

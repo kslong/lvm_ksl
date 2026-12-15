@@ -1,7 +1,7 @@
 Evaluating Methods by Nebular-Line Recovery
 ===========================================
 
-This page is part of :doc:`sky_subtraction`.
+This page is part of :doc:`dev_tools`; the routines on it are in ``py_dev/``.
 
 Every generic sky-residual metric in :doc:`sky_method_eval` (``SkySub_eval.py``,
 ``sky_residual_eval.py``) measures how well *airglow* is suppressed. None
@@ -242,7 +242,7 @@ output too, not just ``DecomposeCleanSky.py``'s mask-and-wrap models.
 fitted flux/error/SNR/center/width and (if ``-template_ext`` was used)
 both the raw and template-corrected values.
 
-**See Also:** :doc:`api/sky_nebular_leak_eval/index`
+**See Also:** the module docstring of ``sky_nebular_leak_eval.py``
 
 
 PlotNebularLeak.py
@@ -302,7 +302,7 @@ extensions within one exposure). One row of zoom panels per ``-lines``
 entry, one column per ``-targets`` entry, each showing the raw residual,
 scaled template, corrected residual, and fitted Gaussian.
 
-**See Also:** :doc:`api/PlotNebularLeak/index`
+**See Also:** the module docstring of ``PlotNebularLeak.py``
 
 
 SkySubNebEval.py
@@ -389,7 +389,7 @@ FLUX/FLUX_ERR/SNR and per-doublet RATIO/RATIO_ERR/DEV_SIGMA).
 with ≥2 rows, plus a printed head-to-head table of median scatter per
 doublet per method, restricted to CLOSE groups by default.
 
-**See Also:** :doc:`api/SkySubNebEval/index`
+**See Also:** the module docstring of ``SkySubNebEval.py``
 
 
 PlotSkySubNebEval.py
@@ -462,7 +462,7 @@ near-flat line, which reads as "this method's fit is bad" when it's
 really just the shared axis being dominated by a different column's
 outlier.
 
-**See Also:** :doc:`api/PlotSkySubNebEval/index`
+**See Also:** the module docstring of ``PlotSkySubNebEval.py``
 
 
 PlotSkySubNebRun.py
@@ -682,7 +682,7 @@ routine/label/color ordering rather than recomputing it).
 per-exposure picture is ``PlotSkySubNebEval.py``'s job; this one is the
 aggregate/distribution view across an entire run.
 
-**See Also:** :doc:`api/PlotSkySubNebRun/index`
+**See Also:** the module docstring of ``PlotSkySubNebRun.py``
 
 
 Typical Workflow
@@ -734,11 +734,6 @@ See Also
 
 - :doc:`sky_method_eval` - generic sky-residual evaluation
 - :doc:`sky_methods` - the methods being evaluated
-- :doc:`api/sky_nebular_leak_eval/index` - API documentation
-- :doc:`api/PlotNebularLeak/index` - API documentation
-- :doc:`api/SkySubNebEval/index` - API documentation
-- :doc:`api/PlotSkySubNebEval/index` - API documentation
-- :doc:`api/PlotSkySubNebRun/index` - API documentation
 - :doc:`spectral_fitting_local` - ``sky_gaussfit.py``'s NEBULAR_LINES/
   resolve_nebular_lines, shared by the tools on this page
 - :doc:`data_quality` - ``QualSFrame.py``'s pointing table, reused by

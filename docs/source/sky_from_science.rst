@@ -24,11 +24,12 @@ There are two approaches:
   ``SkySub_eval.py`` (FLUX = sky-subtracted, SKY = sky model), so they can
   be evaluated alongside the methods in :doc:`sky_methods` (see
   :doc:`sky_method_eval`).
-- ``SkySubPatch.py`` builds the sky from a compact *patch* of fibers with
-  the least nebular emission, then transforms it separately for every
-  fiber to that fiber's own wavelength offset, line-spread function and
-  throughput before subtracting it, and writes a full lvmSFrame-layout
-  file.  ``lsf_kernel.py`` provides the line-spread-function matching.
+- ``SkySubPatch.py`` built the sky from a compact *patch* of fibers with
+  the least nebular emission and matched it to every fiber's wavelength
+  offset, line-spread function and throughput.  It has been superseded
+  (it is in ``deprecated/``; see :doc:`dev_sky_tools`).
+  ``lsf_kernel.py``, below, provides the line-spread-function matching it
+  used.
 
 
 SkySubSci.py
@@ -183,139 +184,13 @@ columns.
 **See Also:** :doc:`api/SummarizeSciSky/index`
 
 
-SkySubPatch.py
---------------
-
-Sky-subtract an lvmCFrame using a sky taken from a patch of the science
-field itself, with the sky adjusted separately for every fiber, and write
-an lvmSFrame-layout file with each fiber's own sky in its SKY extension.
-Still under development.
-
-**Usage**::
-
-    SkySubPatch.py [-h] [-mode groups|center|slit] [-lsf broaden|none]
-                   [-nbkg N] [-bkg FILE] [-ngroup N] [-mask FILE]
-                   [-np N] [-out ROOT] cframe [cframe ...]
-
-**Arguments:**
-
-cframe
-    One or more lvmCFrame FITS files, each processed independently.
-
-**Options:**
-
--mode M
-    Calibration unit (default ``groups``): ``groups`` = non-overlapping
-    groups of about ``-ngroup`` neighbouring fibers on the sky, each fiber
-    getting an inverse-distance average of its 3 nearest groups'
-    calibrations; ``center`` = every fiber calibrated on itself plus its
-    ``ngroup``-1 nearest neighbours (slowest); ``slit`` = blocks of
-    ``ngroup`` consecutive fiberids within a spectrograph.
-
--lsf L
-    ``broaden`` (default): at each wavelength broaden whichever of the fiber
-    and the sky is sharper (the fiber's FLUX, IVAR and LSF are updated
-    where the fiber is broadened); ``none``: no LSF matching.
-
--nbkg N
-    Fibers in the background patch (default 20).
-
--bkg FILE
-    Use these fiberids (one per line, or a table with a ``fiberid``
-    column) as the background instead of the automatic choice.
-
--ngroup N
-    Fibers per calibration group (default 7: a fiber and its surrounding
-    hexagon).
-
--mask FILE
-    Sky-line mask (``palace_make_mask.py`` output; default
-    ``data/sky_mask.fits``).
-
--np N
-    Parallel worker processes (default 8).
-
--out ROOT
-    Output root (default ``lvmSFrame-<exposure>.patch`` in the current
-    directory; with several inputs ``ROOT_<exp>``).
-
-**Description:**
-
-1. *Background patch.*  Every science fiber's nebular lines (Hα,
-   [N II] 6583, [S II] 6716/6731, [O III] 5007, plus Hβ when the Moon is
-   below the horizon; never [O II]) and bright sky lines are fitted with
-   Gaussians (``lvm_gaussfit.py``'s fitter).  After screening out fibers
-   with masked pixels, bright continuum (stars) or anomalous sky-line
-   throughput, the patch is the compact group of ``-nbkg`` fibers in one
-   spectrograph with the lowest emission that is faint in every scored
-   line.  The background is the mean of the patch spectra.
-
-2. *Calibration.*  For each calibration unit (``-mode``), the unit's
-   combined spectrum is compared with the background on sky-line pixels
-   only -- nebular lines (including [O I] 6300/6364, which can come from
-   the source as well as the sky) and the b/r (5750-5810 Å) and r/z
-   (7450-7650 Å) arm boundaries, where the flux calibration is
-   problematic, are excluded.  Three things are fitted:
-
-   - a wavelength shift (constant in b, quadratic in wavelength in r and z);
-   - the relative line-spread function, by two-sided kernel matching with
-     ``lsf_kernel.py``;
-   - a throughput factor for each arm, after the LSF matching.
-
-3. *Per-fiber sky.*  Each science fiber's sky is throughput × (background
-   continuum + background sky lines shifted and, where the background is
-   the sharper, broadened).  Where the *fiber* is the sharper, the fiber
-   is broadened instead.  Fibers that are not good science fibers (SkyE,
-   SkyW, standards, ``fibstatus`` ≠ 0) get the uncorrected background.
-
-The throughput factors are fitted on the sky lines only, but applied to
-the whole sky, continuum included -- i.e. the difference is assumed to be
-a flat-field-like effect that dims lines and continuum alike.
-
-**Output:**
-
-An lvmSFrame-layout file: FLUX (= the possibly broadened CFrame FLUX
-minus SKY), IVAR (including the sky variance), MASK, WAVE, LSF (updated
-where a fiber was broadened), SKY, SKY_IVAR, FLUXCAL_*, SLITMAP, plus
-
-- BACKGROUND -- the one-dimensional background spectrum (WAVE, BKG,
-  BKG_ERR, BKG_LSF);
-- BKGFIBERS -- the patch fibers;
-- CALIB -- per fiber: calibration unit, wavelength shift, throughput
-  (``thr_b``/``thr_r``/``thr_z``) and the fraction of pixels in which the
-  fiber was broadened in each arm.
-
-The PRIMARY header gains ``SSP*`` keywords recording the mode, the
-patch's spectrograph, and how the patch was chosen.
-
-**Results so far:** on three Vela exposures (9087, 14964, 16998) the
-sky-line residual (rms over the line / line peak) is about 0.010, compared
-with about 0.019 for the same patch sky subtracted without per-fiber
-adjustments; the photon-noise floor is 0.006-0.008.  An exposure takes
-about 2 minutes with 8 processes.  The default ``groups``/``broaden``
-setting is the one that has been tested; ``center`` and ``slit`` are
-less exercised.
-
-**Caveats:**
-
-- FLUX is emission in *excess* of the patch.  In Vela the patch still
-  contains roughly 70-80% of the field-median Hα and 30-60% of the
-  field-median [O III] 5007.
-- Kernels only broaden, so wherever the patch is broader than a fiber,
-  that fiber's spectrum is degraded to the patch's resolution.
-- Run ``QualSFrame.py`` on the output and on the DRP SFrame in separate
-  directories: its map files are named by exposure number only.
-
-**See Also:** :doc:`api/SkySubPatch/index`
-
-
 lsf_kernel.py
 -------------
 
 Module (no command line) that fits and applies an empirical,
 wavelength-dependent *relative* line-spread-function kernel between two
 LVM spectra, so that the sharper one can be broadened to match the other
-before sky lines are subtracted.  Used by ``SkySubPatch.py``.
+before sky lines are subtracted.  Written for ``SkySubPatch.py``.
 
 It is adapted from Ivan Katkov's ``sky_decomp.lsf_surface_iterative`` in
 the lvmsky repository (reference commit e30b730) but is an independent,
@@ -330,34 +205,11 @@ directions and at each wavelength broadens whichever spectrum is sharper.
 Primary routines: ``fit_kernel``, ``apply_kernel``, ``kernel_moments``,
 ``two_sided_match``.
 
-The sky-line list ``SkySubPatch.py`` uses to find sky-line pixels,
+The sky-line list ``SkySubPatch.py`` used to find sky-line pixels,
 ``data/lvm_sky_lines_all.dat``, is also vendored from lvmsky (file commit
 677c304); its header records the provenance.
 
 **See Also:** :doc:`api/lsf_kernel/index`
-
-
-Typical Workflow
-----------------
-
-1. Sky-subtract one or more CFrames with the default settings::
-
-       SkySubPatch.py lvmCFrame-00016998.fits
-
-   The printed summary gives the patch's spectrograph and, for each
-   scored line, the patch's flux as a fraction of the field median -- how
-   much source emission is being subtracted from every fiber.
-
-2. Inspect the result: which fibers formed the patch (BKGFIBERS), the
-   background spectrum (BACKGROUND), and each fiber's shift, throughput
-   and broadening (CALIB).  Throughput maps from CALIB show the smooth,
-   flat-field-like pattern the method corrects for.
-
-3. Compare with the DRP's SFrame for the same exposure by running
-   ``QualSFrame.py`` on each, in separate directories.  Its sections on
-   the line emission in the subtracted sky, the continuum and the
-   sky-line residuals use only FLUX, SKY and IVAR, so the two reports
-   are directly comparable (see :doc:`data_quality`).
 
 
 See Also
@@ -371,5 +223,4 @@ See Also
   ``SkySubSci.py``/``SummarizeSciSky.py`` output
 - :doc:`api/SkySubSci/index` - API documentation
 - :doc:`api/SummarizeSciSky/index` - API documentation
-- :doc:`api/SkySubPatch/index` - API documentation
 - :doc:`api/lsf_kernel/index` - API documentation

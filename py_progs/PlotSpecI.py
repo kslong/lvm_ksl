@@ -149,7 +149,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from PlotSpec import get_sky_mask, DEFAULT_MASK_FILE, _usage_from_doc
-from GetSkyCont import _interp_mask_to_wave
+from skycont_lib import _interp_mask_to_wave
 
 
 DEFAULT_LINES_FILE = Path(__file__).resolve().parent.parent / 'data' / 'dap_lines.txt'

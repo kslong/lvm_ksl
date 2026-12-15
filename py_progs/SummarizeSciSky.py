@@ -156,8 +156,8 @@ from astropy.table import Table
 
 from astropy.io import ascii as apy_ascii
 from SummarizeCframe import scifib, _rank_window, _robust_mean
-from GetSkyCont import load_mask, _interp_mask_to_wave
-from SkySubOrig import obstime_to_mjd
+from skycont_lib import load_mask, _interp_mask_to_wave
+from skypos_lib import obstime_to_mjd
 
 def _usage_from_doc(doc):
     '''

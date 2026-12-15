@@ -175,17 +175,7 @@ Options:
 # Core functions
 # ──────────────────────────────────────────────────────────────
 
-def obstime_to_mjd(obstime):
-    '''
-    Precise MJD from OBSTIME (ISO-format timestamp string, or an array
-    of them).
-
-    DRP_ALL tables carry a truncated-integer MJD column alongside
-    OBSTIME; that integer loses sub-day precision (all exposures on
-    the same night share one value).  This recomputes MJD from OBSTIME
-    directly via astropy so it can replace that column exactly.
-    '''
-    return Time(np.asarray(obstime, dtype=str), format='isot', scale='utc').mjd
+from skypos_lib import obstime_to_mjd
 
 
 def fit_func(r, sci, sky):

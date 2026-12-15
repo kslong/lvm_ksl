@@ -85,7 +85,7 @@ _pre_args, _ = _pre.parse_known_args()
 
 sys.path.insert(0, _pre_args.py_progs_dir)
 from PlotSpec import get_sky_mask  # noqa: E402
-from GetSkyCont import _interp_mask_to_wave, ARM_EVAL_RANGES  # noqa: E402
+from skycont_lib import _interp_mask_to_wave, ARM_EVAL_RANGES  # noqa: E402
 
 TERCILE_LABELS = ('dark', 'medium', 'bright')
 

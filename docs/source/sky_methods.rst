@@ -1,7 +1,7 @@
 Packaged Sky-Subtraction Approaches
 ===================================
 
-This page is part of :doc:`sky_subtraction`.
+This page is part of :doc:`dev_tools`; the routines on it are in ``py_dev/``.
 
 The scripts on this page are tools that package different sky-subtraction
 approaches -- the DRP's own routine, polynomial and B-spline continuum
@@ -114,7 +114,7 @@ A FITS file ``<ROOT>.fits`` with extensions WAVE, FLUX (sky-subtracted),
 SKY, and DRP_ALL (with QA_FLAGS, ``mjd``, ``LINE_SCALE``, and per-arm
 continuum-fit-quality columns — see "Common DRP_ALL columns" above).
 
-**See Also:** :doc:`api/SkySubOrig/index`
+**See Also:** the module docstring of ``SkySubOrig.py``
 
 
 SkySubDrp.py
@@ -169,7 +169,7 @@ SKY, and DRP_ALL (with QA_FLAGS and precise ``mjd``).  ``create_skysub_spectrum`
 only returns the sky spectrum and its error, not an internal scale factor, so
 no ``LINE_SCALE`` or continuum-fit-quality columns are written here.
 
-**See Also:** :doc:`api/SkySubDrp/index`
+**See Also:** the module docstring of ``SkySubDrp.py``
 
 
 SkySubDev1.py
@@ -239,7 +239,7 @@ A FITS file ``<ROOT>.fits`` with extensions WAVE, FLUX (sky-subtracted),
 SKY, and DRP_ALL (with QA_FLAGS, precise ``mjd``, ``LINE_SCALE``, and
 per-arm continuum-fit-quality columns — see "Common DRP_ALL columns" above).
 
-**See Also:** :doc:`api/SkySubDev1/index`
+**See Also:** the module docstring of ``SkySubDev1.py``
 
 
 SkySubDev2.py
@@ -383,7 +383,7 @@ used, DRP_ALL also gains ``LSF_FWHM_MED`` (this row's median LSF FWHM
 actually used), and the primary header gains ``LSFSRC`` recording which of
 the three LSF sources was used for the whole run.
 
-**See Also:** :doc:`api/SkySubDev2/index`
+**See Also:** the module docstring of ``SkySubDev2.py``
 
 
 SkySubDev3.py
@@ -469,7 +469,7 @@ no changes needed there. QA_FLAGS reuses 0x01/NANDATA and 0x02/ZEROSKY,
 adds a new 0x04/NOTSOLVED (at least one of the three per-row SkyDecomp
 fits reported a status other than Solved/AlmostSolved), and 0x08/FAILED.
 
-**See Also:** :doc:`api/SkySubDev3/index`
+**See Also:** the module docstring of ``SkySubDev3.py``
 
 
 SkySubRun.py
@@ -556,7 +556,7 @@ code.
     # writes sky_runs/dev3/XCframe_file_dev3_farlines_nearcont.fits
     # and    sky_runs/dev3/XCframe_file_dev3_farlines_nearcont_eval.html
 
-**See Also:** :doc:`api/SkySubRun/index`
+**See Also:** the module docstring of ``SkySubRun.py``
 
 
 SkySepESO.py
@@ -648,7 +648,7 @@ The local ESO SM-01 sky model binary, gated by the ``ESO_SKY_MODEL``
 environment variable (see ``EsoSkyObs.py`` in :doc:`sky_model_tools`); without it, every row
 falls back to the SkyCalc web service (slower, needs network access).
 
-**See Also:** :doc:`api/SkySepESO/index`
+**See Also:** the module docstring of ``SkySepESO.py``
 
 
 SkySepPalace.py
@@ -761,7 +761,86 @@ unlike ESO's single lumped LINES template.
 The PALACE Python package (external dependency; see ``PalaceObs.py``
 in :doc:`sky_model_tools` and Readme.md).
 
-**See Also:** :doc:`api/SkySepPalace/index`
+**See Also:** the module docstring of ``SkySepPalace.py``
+
+
+MakeMoonBase.py
+---------------
+
+Build the static MOON template of ``SkySepPalace.py``,
+``data/moon_base_spectrum.dat``.  It runs the ESO Sky Model
+(``EsoSkyObs.run_sky_obs`` with the local engine) once, for one fixed
+reference geometry, and stores its MOON column, normalised to unit
+median, together with the vendored solar spectrum on the same grid.  The
+ESO MOON column is moonlight after scattering by the Earth's atmosphere,
+which is what is seen in the sky spectrum: Rayleigh and aerosol
+scattering make it bluer than the solar spectrum, the opposite of the
+reddening by the lunar albedo alone.  Storing it once keeps ``SkySepPalace.py`` free of any
+runtime dependence on the ESO Sky Model.
+
+**Usage**::
+
+    MakeMoonBase.py [-ra RA] [-dec DEC] [-obstime TIME] [-out FILE]
+
+``-ra``/``-dec``/``-obstime`` set the reference pointing and time
+(default: a fixed case of moderate airmass and lunar phase); ``-out``
+sets the output file (default ``data/moon_base_spectrum.dat``).  Needs
+the ESO Sky Model installed locally (see :doc:`sky_model_tools`).
+
+**Output:** an ascii table with columns WAVE (Angstrom, the ESO grid
+3600-9800), SOLAR and MOON_BASE, both normalised to unit median.
+
+**Notes:** the template is for one lunar phase and one airmass; the
+real dependence on both (steeper reddening near new Moon, different
+scattering with airmass) is not followed.  The file in ``data/`` is the
+one ``SkySepPalace.py`` reads; rerun this only to change the reference
+geometry.
+
+**See Also:** the module docstring of ``MakeMoonBase.py``
+
+
+Comparing Sky Subtraction Methods
+---------------------------------
+
+A typical workflow for running the XCframe methods on a single file and
+comparing the results::
+
+    # 1. Build the sky-line mask (if not already present)
+    palace_make_mask.py XCframe_file.fits
+
+    # 2. Run the subtraction methods (SkySubRun.py avoids tracking each
+    #    routine's own output-naming convention by hand)
+    SkySubRun.py -routine orig  XCframe_file.fits
+    SkySubRun.py -routine drp   XCframe_file.fits
+    SkySubRun.py -routine dev1  XCframe_file.fits -mask sky_mask.fits
+    SkySubRun.py -routine dev2  XCframe_file.fits
+    SkySubRun.py -routine dev3  XCframe_file.fits
+    SkySepESO.py XCframe_file.fits -delta 50   # slow; use -delta for a quick look
+
+    # 3. Evaluate and compare in a single HTML file
+    SkySub_eval.py -out compare \
+        sky_runs/orig/XCframe_file_orig_farlines_nearcont.fits \
+        sky_runs/drp/XCframe_file_drp_farlines_nearcont.fits \
+        sky_runs/dev1/XCframe_file_dev1_farlines_nearcont.fits \
+        sky_runs/dev2/XCframe_file_dev2_scilines_nearcont.fits \
+        sky_runs/dev3/XCframe_file_dev3_farlines_nearcont.fits \
+        XCframe_file_eso_farlines_nearcont.fits
+
+Open ``compare_eval.html`` in a browser.  Figure 1 overlays the median
+spectra for all methods; Figure 4 (Sky Line Subtraction section) shows
+the per-spectrum HF RMS ratio for each diagnostic window; Figures 5/6
+(Continuum Separation section) show per-arm continuum-fit quality for the
+methods that record it (SkySubOrig, SkySubDev1, SkySubDev2, SkySepESO) —
+together these make it straightforward to identify which method best
+suppresses sky lines *and* which best separates continuum from lines for
+the observation.
+
+This tells you how well a method suppresses *airglow* residuals, but
+nothing about whether it also distorts or destroys real *nebular* signal
+on the science fiber — a method that oversubtracts is invisible to a
+generic sky-residual metric, since the airglow residual it's built from
+looks equally good either way.  For that question, see :doc:`sky_nebular_eval`.  ``SkySub_eval.py`` itself is described in
+:doc:`sky_method_eval`.
 
 
 See Also
@@ -773,11 +852,3 @@ See Also
   recover real nebular emission
 - :doc:`sky_models` - the physical models behind ``SkySepESO.py``,
   ``SkySepPalace.py``, ``SkySubDev2.py`` and ``SkySubDev3.py``
-- :doc:`api/SkySubOrig/index` - API documentation
-- :doc:`api/SkySubDrp/index` - API documentation
-- :doc:`api/SkySubDev1/index` - API documentation
-- :doc:`api/SkySubDev2/index` - API documentation
-- :doc:`api/SkySubDev3/index` - API documentation
-- :doc:`api/SkySubRun/index` - API documentation
-- :doc:`api/SkySepESO/index` - API documentation
-- :doc:`api/SkySepPalace/index` - API documentation

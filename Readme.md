@@ -26,7 +26,7 @@ Optional, for full functionality:
 - **sdss_access** — for retrieving data directly from the Utah archive
 - **skycorr** — ESO sky-subtraction tool (needed for `RunSkyCorr.py`)
 - **clarabel** — QP solver for the vendored PALACE sky decomposer (needed for
-  `XSkySepIvan.py`; not needed elsewhere).  Install with:
+  `py_dev/XSkySepIvan.py`; not needed elsewhere).  Install with:
   ```bash
   conda install -c conda-forge clarabel
   ```
@@ -48,7 +48,7 @@ Optional, for full functionality:
   Licence: GNU GPLv3 (code), CC-BY-4.0 (data). The Zenodo record
   (<https://zenodo.org/records/14064023>) also has the paper's PMD reference
   tables (`PMD.zip`); those are already vendored separately in
-  `data/palace_ref/` for `XSkySepIvan.py`'s `SkyDecomp` solver, so there is no
+  `data/palace_ref/` for `py_dev/XSkySepIvan.py`'s `SkyDecomp` solver, so there is no
   need to fetch `PMD.zip` again — `PALACE.zip` alone is sufficient here.
 
 ### Installation
@@ -76,6 +76,8 @@ setenv PATH /path/to/lvm_ksl/py_progs:$PATH
 ```
 
 Replace `/path/to/lvm_ksl` with the directory where you cloned the repository.
+To run the development tools in `py_dev` as well, add `py_dev` to both
+variables in the same way.
 
 ### Verifying the installation
 
@@ -125,17 +127,9 @@ spectrograph (`SummarizeData.py`, `SummarizeCframe.py`,
 subtraction residuals (`Prep4SkyCorr.py`, `RunSkyCorr.py`, `SkySub.py`,
 `eval_sky.py`).
 
-**PALACE-based continuum fitting** — build a sky-line contamination mask from
-the PALACE airglow model, collect stacked sky spectra from repeated
-observations of a field, fit a two-component B-spline continuum (Moon/zodiacal
-+ diffuse airglow) restricted to line-free pixels, and evaluate the fit
-interactively (`palace_make_mask.py`, `GetSky_from_CFrame_sum.py`,
-`GetSkyCont.py`, `GetSkyCont_eval.py`).
-
-**PALACE sky decomposition** — full physical decomposition of LVM sky spectra
-into OH, Moon, diffuse, atomic, ORC, and O2 components using the PALACE PMD
-line model and Ivan Katkov's SkyDecomp solver; evaluate the fit interactively
-(`XSkySepIvan.py`, `XSkySepIvan_eval.py`).
+**Sky-line masks and sky spectra** — build a sky-line contamination mask from
+the PALACE airglow model and collect stacked sky spectra from repeated
+observations of a field (`palace_make_mask.py`, `GetSky_from_CFrame_sum.py`).
 
 **Spectral analysis** — extract spectra, fit Gaussian emission-line
 profiles, and measure fluxes (`GetSpec.py`, `GetRegSpec.py`,
@@ -161,3 +155,10 @@ fitting is described in full in the Sphinx documentation.
 Scripts not yet covered by detailed documentation still include a usage
 summary in their module docstring; run any script with `-h` to see it.
 Obsolete scripts have been moved to the `deprecated/` subdirectory.
+
+**Development tools** — routines written while developing the LVM data
+reduction pipeline (the large-scale flat field, twilight flats, sky-subtraction
+methods and their evaluation, sky continuum fits and decomposition) are in
+`py_dev/`.  They are kept as a record and for further development, not
+maintained for general use, and are described on the Development Tools page of
+the Sphinx documentation.

@@ -39,6 +39,11 @@ Other docstring RST gotchas:
 
 **Script-based design**: 58 independent executable Python programs in `py_progs/`, each handling a specific task with command-line interface. Most scripts accept `-h` for usage help.
 
+**Where a script goes** (sorted 261215):
+- `py_progs/` — tools for anyone using LVM data; documented in the Sphinx pages (AutoAPI reads only this folder). Others put only `py_progs/` on their path, so a script here must never import from `py_dev/` or `deprecated/`; functions shared with development scripts go in the `*_lib.py` modules (`skycont_lib.py`, `skypos_lib.py`).
+- `py_dev/` — routines written to further lvmdrp development (sky-method trials and their evaluators, twilight flats, the radial sky-line pattern, timing and flux-calibration checks of new DRP versions). Not maintained for general use; described on the docs' Development Tools page (`dev_tools.rst` and the pages under it), not in the user pages.
+- `deprecated/` — superseded scripts; on no one's path.
+
 ### Key Workflows
 
 1. **Data Pipeline**: `GetFromUtah.py` → `Reduce.py` → analysis scripts
@@ -90,7 +95,7 @@ Other docstring RST gotchas:
 - Version dates in YYMMDD format.
 - Heavy use of astropy Table operations.
 - Standard header: `#!/usr/bin/env python` then `# coding: utf-8`, before the module docstring.
-- MASK convention: 0=good, nonzero=bad (the DRP's own convention) on any FLUX/SKY_EAST/SKY_WEST/etc. MASK column -- filter with `MASK==0` for good pixels/fibers, `MASK!=0` for bad. This is the opposite sense from some FITS-mask-*file* helpers (e.g. `GetSkyCont.load_mask()`, which returns True/1=clean for the mask file itself, not a data MASK column) -- don't assume the two share a sign convention.
+- MASK convention: 0=good, nonzero=bad (the DRP's own convention) on any FLUX/SKY_EAST/SKY_WEST/etc. MASK column -- filter with `MASK==0` for good pixels/fibers, `MASK!=0` for bad. This is the opposite sense from some FITS-mask-*file* helpers (e.g. `skycont_lib.load_mask()`, which returns True/1=clean for the mask file itself, not a data MASK column) -- don't assume the two share a sign convention.
 - Error handling: a recoverable failure (bad file, no matching fibers/rows, bad argument) is reported with `print('<something>: ...')` and the function returns `None` (or otherwise degrades gracefully) -- not a raised exception. Exceptions are reserved for genuinely unrecoverable states, not the default for "file not found"-style problems.
 - FITS/table writes default to `overwrite=True` -- these are derived/regenerable products, not sources of truth, so a script silently refusing to clobber an existing output file is not the convention here.
 

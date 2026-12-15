@@ -99,7 +99,7 @@ from astropy.wcs import WCS
 import warnings
 from astropy.stats import sigma_clipped_stats
 from astropy.utils.exceptions import AstropyWarning
-from GetSkyCont import load_mask, _interp_mask_to_wave
+from skycont_lib import load_mask, _interp_mask_to_wave
 from GetTelData import get_tel_data
 
 

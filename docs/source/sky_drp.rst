@@ -247,4 +247,4 @@ See Also
 - :doc:`data_quality` - ``QualSFrame.py`` and ``QualCFrame.py``, used to
   compare a corrected exposure with the original
 - :doc:`sky_methods` - running other sky-subtraction approaches on the
-  corrected exposure
+  corrected exposure (development tools)

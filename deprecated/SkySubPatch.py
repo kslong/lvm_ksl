@@ -146,7 +146,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_HERE)
 sys.path.insert(0, _HERE)
 import lsf_kernel as LK
-from GetSkyCont import load_mask, _interp_mask_to_wave
+from skycont_lib import load_mask, _interp_mask_to_wave
 
 warnings.simplefilter('ignore')
 

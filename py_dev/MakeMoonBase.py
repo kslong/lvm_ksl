@@ -99,6 +99,8 @@ History::
         with _usage_from_doc(__doc__); added -h to the Options list.
         Also made the script executable (chmod +x -- it has a shebang
         and __main__ block but was missing the executable bit).
+    261215 ksl Moved to py_dev: it builds the MOON template of
+        SkySepPalace.py (py_dev); documented in sky_methods.rst.
 
 '''
 

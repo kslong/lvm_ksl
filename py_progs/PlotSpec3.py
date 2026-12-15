@@ -94,7 +94,7 @@ from astropy.table import Table,vstack, hstack
 from astropy.io import fits
 import numpy as np
 
-from GetSkyCont import load_mask, _interp_mask_to_wave
+from skycont_lib import load_mask, _interp_mask_to_wave
 
 import re
 

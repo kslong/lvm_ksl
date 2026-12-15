@@ -1143,6 +1143,11 @@ filename
   ``eval_standard.plot_diagnostic_line_panels`` ``QualSFrame.py`` uses
   for its post-subtraction residual check).
 
+CFrames from DRP 2.0 on no longer contain ``SKY_EAST``/``SKY_WEST`` or
+``SKYEW``/``SKYWW``; for those, both sky panels use the masked median of
+each telescope's good sky fibers instead (``GetTelData.get_tel_sky``),
+labelled as such.
+
 **Notes:**
 
 Shares header-access, angular-distance, moon/sun-info, percentile

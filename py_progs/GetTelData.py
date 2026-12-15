@@ -35,7 +35,9 @@ Command line usage (if any):
         -fiberid N    restrict to a single fiberid (must belong to the
                       requested telescope)
         -sky          also include the SKY_EAST/SKY_WEST broadcast arrays
-                      (Sci telescope only; see Notes)
+                      (Sci telescope only; see Notes); for a CFrame
+                      without them, the masked median of the SkyE/SkyW
+                      sky fibers
 
 Description:
 
@@ -52,10 +54,13 @@ Description:
     FITS arrays. Near/Far are resolved from the DRP's own
     SCI_SKYE_SEP/SCI_SKYW_SEP header keywords rather than recomputed.
 
-Primary routines:
+Primary routines::
 
     get_tel_data     read one telescope's data from one CFrame/SFrame
     write_tel_data   write that data to a standalone FITS file
+    get_tel_sky      one sky telescope's sky spectrum for a set of fiber
+                     rows: SKY_EAST/SKY_WEST if present, else the masked
+                     median of that telescope's sky fibers
 
 Notes:
 
@@ -71,6 +76,15 @@ Notes:
     own fibers, so returning them unconditionally would mean asking for
     one telescope could silently hand back another's data. Pass
     include_sky=True (Sci selection only) to opt in.
+
+    CFrames from DRP 2.0 on no longer contain SKY_EAST/SKY_WEST (+_IVAR).
+    For those, get_tel_sky() returns instead the masked median (MASK==0,
+    IVAR>0) of the telescope's good sky fibers, repeated for every
+    requested row, with IVAR from the error of a median,
+    1.2533 * sqrt(sum sigma_i**2) / N over the N fibers used at each
+    pixel. For 40650 this lies 1-3 % above the old SKY_EAST/SKY_WEST
+    (most in b); the old arrays varied by only 0.5-1 % from fiber to
+    fiber.
 
 History::
 
@@ -91,6 +105,10 @@ History::
         quick_map/kslmap/line_map -- and so QualSFrame.py's images --
         show unsubtracted CFrame data for any SFrame since 260913; those
         scripts now pass use_cframe=False.
+    261215 ksl get_tel_sky(): the masked median of the SkyE/SkyW sky
+        fibers stands in for SKY_EAST/SKY_WEST (+_IVAR), which CFrames
+        no longer have from DRP 2.0 on; include_sky uses it, as do
+        Prep4SkyCorr.py and lvm_skyfit.py.
 '''
 
 import sys
@@ -129,6 +147,76 @@ def _select_fibers(xtab, telescope):
     return ztab[ztab['telescope'] == telescope]
 
 
+_SKY_EXT = {'SkyE': 'SKY_EAST', 'SkyW': 'SKY_WEST'}
+
+
+def get_tel_sky(x, telescope, idx):
+    '''
+    One sky telescope's sky spectrum for a set of fiber rows of an open
+    CFrame.
+
+    Parameters:
+        x: astropy HDUList
+            An open lvmCFrame (or a file with the same layout).
+        telescope: str
+            'SkyE' or 'SkyW'.
+        idx: array of int
+            0-based fiber rows (fiberid - 1) the sky is wanted for.
+
+    Returns::
+
+        (flux, ivar, source): flux and ivar are 2-D arrays
+        (len(idx), n_wave); source is the extension name (SKY_EAST/
+        SKY_WEST) when the file has it, or 'median' when the masked
+        median of the telescope's good sky fibers was used instead
+        (CFrames from DRP 2.0 on). Returns None if neither is possible.
+
+    Notes::
+
+        The median uses pixels with MASK==0 and IVAR>0 only; its IVAR is
+        1 / (1.2533 * sqrt(sum sigma_i**2) / N)**2 over the N fibers used
+        at each pixel. Pixels with no good fiber get flux NaN, IVAR 0.
+    '''
+    idx = np.asarray(idx)
+    ext = _SKY_EXT.get(telescope)
+    if ext is None:
+        print('get_tel_sky: telescope must be SkyE or SkyW (got %s)' % telescope)
+        return None
+
+    names = [h.name for h in x]
+    if ext in names:
+        flux = x[ext].data[idx]
+        if ext + '_IVAR' in names:
+            ivar = x[ext + '_IVAR'].data[idx]
+        elif ext + '_ERROR' in names:
+            with np.errstate(divide='ignore'):
+                ivar = 1. / x[ext + '_ERROR'].data[idx] ** 2
+        else:
+            ivar = np.zeros_like(flux)
+        return flux, ivar, ext
+
+    rows = _select_fibers(Table(x['SLITMAP'].data), telescope)
+    if len(rows) == 0:
+        print('get_tel_sky: no %s fibers and no %s extension' % (telescope, ext))
+        return None
+    sky_idx = np.asarray(rows['fiberid']) - 1
+    f = x['FLUX'].data[sky_idx].astype(np.float64)
+    iv = x['IVAR'].data[sky_idx].astype(np.float64)
+    bad = (x['MASK'].data[sky_idx] != 0) | ~(iv > 0) | ~np.isfinite(f)
+
+    med = np.ma.median(np.ma.masked_array(f, bad), axis=0).filled(np.nan)
+    n = np.sum(~bad, axis=0)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        var = np.sum(np.where(bad, 0., 1. / np.where(bad, 1., iv)), axis=0)
+        sig = 1.2533 * np.sqrt(var) / n
+        med_ivar = np.where(n > 0, 1. / sig ** 2, 0.)
+    med = np.where(n > 0, med, np.nan)
+
+    flux = np.repeat(med[np.newaxis, :].astype(np.float32), len(idx), axis=0)
+    ivar = np.repeat(med_ivar[np.newaxis, :].astype(np.float32), len(idx), axis=0)
+    return flux, ivar, 'median'
+
+
 def get_tel_data(filename, telescope='Sci', fiberid=None, include_sky=False,
                  use_cframe=True):
     '''
@@ -150,7 +238,10 @@ def get_tel_data(filename, telescope='Sci', fiberid=None, include_sky=False,
         include_sky: bool
             If True, also return the SKY_EAST/SKY_WEST broadcast arrays
             (skye_flux, skye_ivar, skyw_flux, skyw_ivar) -- the sky-model
-            spectra the DRP repeats across every Sci fiber row. Only
+            spectra the DRP repeats across every Sci fiber row, or for a
+            CFrame without them (DRP 2.0 on) the masked median of the
+            SkyE/SkyW sky fibers (see get_tel_sky; sky_source says
+            which). Only
             valid when telescope resolves to 'Sci'; otherwise an error is
             printed and None is returned, since those arrays don't mean
             anything relative to SkyE/SkyW's own fibers.
@@ -179,6 +270,8 @@ def get_tel_data(filename, telescope='Sci', fiberid=None, include_sky=False,
             header         : the file's PRIMARY header (for provenance)
             skye_flux, skye_ivar, skyw_flux, skyw_ivar : 2-D arrays,
                              only present if include_sky was True
+            sky_source     : 'SKY_EAST/SKY_WEST' or 'median', only
+                             present if include_sky was True
     '''
     if use_cframe and filename.count('SFrame'):
         filename = filename.replace('SFrame', 'CFrame')
@@ -251,10 +344,14 @@ def get_tel_data(filename, telescope='Sci', fiberid=None, include_sky=False,
     }
 
     if include_sky:
-        result['skye_flux'] = x['SKY_EAST'].data[idx]
-        result['skye_ivar'] = x['SKY_EAST_IVAR'].data[idx]
-        result['skyw_flux'] = x['SKY_WEST'].data[idx]
-        result['skyw_ivar'] = x['SKY_WEST_IVAR'].data[idx]
+        sky_e = get_tel_sky(x, 'SkyE', idx)
+        sky_w = get_tel_sky(x, 'SkyW', idx)
+        if sky_e is None or sky_w is None:
+            print('get_tel_data: no SkyE/SkyW sky in %s' % filename)
+            return None
+        result['skye_flux'], result['skye_ivar'], src_e = sky_e
+        result['skyw_flux'], result['skyw_ivar'], src_w = sky_w
+        result['sky_source'] = 'median' if 'median' in (src_e, src_w) else 'SKY_EAST/SKY_WEST'
 
     return result
 
@@ -301,6 +398,7 @@ def write_tel_data(data, filename, outfile=None):
         fits.BinTableHDU(data=data['slitmap'], name='SLITMAP'),
     ])
     if 'skye_flux' in data:
+        hdus[0].header['SKYSRC'] = (data['sky_source'], 'source of SKY_EAST/SKY_WEST')
         hdus.append(fits.ImageHDU(data=data['skye_flux'], name='SKY_EAST'))
         hdus.append(fits.ImageHDU(data=data['skye_ivar'], name='SKY_EAST_IVAR'))
         hdus.append(fits.ImageHDU(data=data['skyw_flux'], name='SKY_WEST'))

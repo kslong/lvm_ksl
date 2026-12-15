@@ -39,6 +39,11 @@ History::
         to an old 'Error' extension name in the process. The separate
         SKY/SKY_EAST/SKY_WEST broadcast block is unaffected. Verified
         byte-for-byte identical output first.
+    261215 ksl CFrames from DRP 2.0 on have no SKY_EAST/SKY_WEST: the
+        supersky spectra are then the masked median of the SkyE/SkyW sky
+        fibers (GetTelData.get_tel_sky), with the median's own error as
+        ERROR. Fixed SkyW_Super_*.fits, whose FLUX had been taken
+        from the SkyE supersky.
 '''
 
 
@@ -51,7 +56,7 @@ import matplotlib.pyplot as plt
 from astropy.table import Table
 from glob import glob
 
-from GetTelData import get_tel_data
+from GetTelData import get_tel_data, get_tel_sky
 
 import re
 
@@ -257,19 +262,15 @@ def Prep4SkyCorrMean(filename='data/lvmCFrame-00006661.nosky_sub.fits'):
         lcframe=True
     except:
         lcframe=False
-        xsky_super_east=x['SKY_EAST'].data[sci['fiberid']-1]
-
-        try:
-            esky_super_east=np.sqrt(1./x['SKY_EAST_IVAR'].data[sci['fiberid']-1])
-        except:
-            esky_super_east=x['SKY_EAST_ERROR'].data[sci['fiberid']-1]
-
-        xsky_super_west=x['SKY_WEST'].data[sci['fiberid']-1]
-
-        try:
-            esky_super_west=np.sqrt(1./x['SKY_WEST_IVAR'].data[sci['fiberid']-1])
-        except:
-            esky_super_west=x['SKY_WEST_ERROR'].data[sci['fiberid']-1]
+        # SKY_EAST/SKY_WEST, or for CFrames from DRP 2.0 on (which lack
+        # them) the masked median of the SkyE/SkyW sky fibers
+        sky_east=get_tel_sky(x,'SkyE',sci['fiberid']-1)
+        sky_west=get_tel_sky(x,'SkyW',sci['fiberid']-1)
+        if sky_east is None or sky_west is None:
+            print('Error: no SkyE/SkyW sky in %s' % filename)
+            return []
+        xsky_super_east,ivar_super_east,sky_source=sky_east
+        xsky_super_west,ivar_super_west,sky_source=sky_west
 
 
     
@@ -298,8 +299,14 @@ def Prep4SkyCorrMean(filename='data/lvmCFrame-00006661.nosky_sub.fits'):
     else:
         sky_super_east=biweight_location(xsky_super_east,axis=0,ignore_nan=True)
         sky_e_super_east=mad_std(xsky_super_east,axis=0,ignore_nan=True)
-        sky_super_west=biweight_location(xsky_super_east,axis=0,ignore_nan=True)
+        sky_super_west=biweight_location(xsky_super_west,axis=0,ignore_nan=True)
         sky_e_super_west=mad_std(xsky_super_west,axis=0,ignore_nan=True)
+        if sky_source=='median':
+            # the same spectrum in every row, so the fiber scatter is 0;
+            # use the median's own error instead
+            with np.errstate(divide='ignore'):
+                sky_e_super_east=1./np.sqrt(ivar_super_east[0])
+                sky_e_super_west=1./np.sqrt(ivar_super_west[0])
     
     sky_e_flux=biweight_location(xsky_e,axis=0,ignore_nan=True)
     sky_e_err=mad_std(xsky_e,axis=0,ignore_nan=True)

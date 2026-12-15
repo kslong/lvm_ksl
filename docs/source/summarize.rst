@@ -182,6 +182,10 @@ LSF        ImageHDU       2-D array, line spread function
 drp_all    BinTableHDU    drpall metadata for the included exposures
 =========  =============  =====================================================
 
+CFrames from DRP 2.0 on no longer contain SKY_EAST/SKY_WEST; for those,
+the SKY_EAST/SKY_WEST extensions hold the masked median of each
+telescope's good sky fibers (``GetTelData.get_tel_sky``).
+
 The default output filename follows the pattern
 ``XCframe_<ver>_<exp_start>_<exp_stop>_<delta>_<percent>.fits``,
 e.g. ``XCframe_1.3.2_10000_20000_10_50.fits``. In ``-by fiber`` mode a

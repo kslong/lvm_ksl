@@ -25,7 +25,8 @@ Description:
     variance.
 
     This is the SFrame equivalent of SummarizeCframe.py. While SummarizeCframe
-    works on CFrame files (before sky subtraction) and includes SKY_EAST/SKY_WEST,
+    works on CFrame files (before sky subtraction) and includes SKY_EAST/SKY_WEST
+    (for CFrames from DRP 2.0 on, the masked median of each telescope's sky fibers),
     this script works on SFrame files (after sky subtraction) and includes the
     combined SKY and IVAR extensions.
 

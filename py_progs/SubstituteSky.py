@@ -63,7 +63,10 @@ Description:
     Many non-DRP tools (SummarizeCframe.py, GetTelData.py,
     lvm_skyfit.py, Prep4SkyCorr.py, QualCFrame.py, ...) instead read
     the SKY_EAST/SKY_WEST extensions, so both must be replaced for the
-    output to be usable by every method.
+    output to be usable by every method. CFrames from DRP 2.0 on no
+    longer have SKY_EAST/SKY_WEST or SKYEW/SKYWW; those tools then use
+    the masked median of the sky fibers (GetTelData.get_tel_sky), which
+    the replaced fiber rows already carry, so only the rows change.
 
     This routine writes a copy of target_cframe in which, for
     target_tel:
@@ -79,13 +82,14 @@ Description:
       average over a telescope's fibers, the ordering does not matter.
       Each row's LSF travels with its spectrum.
     - SKY_EAST/SKY_WEST (whichever is target_tel's) and its _IVAR are
-      replaced by source_tel's in source_cframe.
+      replaced by source_tel's in source_cframe, if both files have
+      them.
     - every PRIMARY header keyword tied to the telescope -- pointing,
       altitude, airmass, guider frames, sky-field name, heliocentric
       velocity, moon/shadow geometry, ecliptic coordinates, etc. --
       is copied from source_tel.
-    - the SKYEW/SKYWW combination weights are recomputed from the
-      updated pointings with skyMethod.combine_skies's own formula
+    - the SKYEW/SKYWW combination weights, if present, are recomputed
+      from the updated pointings with skyMethod.combine_skies's own formula
       (inverse angular distance to the science field, normalized).
 
     SKY SUBST_* provenance keywords are added. target_cframe and
@@ -135,6 +139,9 @@ History::
         fill the rows in order from the source's good fibers, instead
         of failing. New SKY SUBST_MAP / SUBST_SKYEXT provenance
         keywords.
+    261215 ksl CFrames from DRP 2.0 on have no SKY_EAST/SKY_WEST or
+        SKYEW/SKYWW: no warning and no SUBST_SKYEXT keyword then, since
+        only the fiber rows need replacing.
 
 '''
 
@@ -286,6 +293,8 @@ def substitute_sky(target_cframe, target_tel, source_cframe, source_tel, outfile
         for suffix in ('', '_IVAR'):
             if src_sky + suffix in hs and dst_sky + suffix in ht:
                 ht[dst_sky + suffix].data = hs[src_sky + suffix].data.copy()
+            elif src_sky + suffix not in hs and dst_sky + suffix not in ht:
+                pass    # neither has it (DRP 2.0 on): nothing to replace
             else:
                 print(f"Warning: {src_sky + suffix} or {dst_sky + suffix} missing; not replaced")
 
@@ -331,7 +340,8 @@ def substitute_sky(target_cframe, target_tel, source_cframe, source_tel, outfile
         hdr_t['HIERARCH SKY SUBST_SRCEXP'] = (hdr_s.get('EXPOSURE', -1), 'source exposure number')
         hdr_t['HIERARCH SKY SUBST_NFIB'] = (int(rows.size), 'number of fibers substituted')
         hdr_t['HIERARCH SKY SUBST_MAP'] = (mapping, 'fiber mapping: fiberid or order')
-        hdr_t['HIERARCH SKY SUBST_SKYEXT'] = (f'{src_sky}->{dst_sky}', 'sky model ext replaced')
+        if src_sky in hs and dst_sky in ht:
+            hdr_t['HIERARCH SKY SUBST_SKYEXT'] = (f'{src_sky}->{dst_sky}', 'sky model ext replaced')
 
         if outfile is None:
             base, ext_ = os.path.splitext(os.path.basename(target_cframe))

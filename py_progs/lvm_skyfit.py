@@ -127,6 +127,9 @@ Notes::
     Uses only the raw SKY_EAST/SKY_WEST telescope spectra, not the
     pipeline's own combined per-fiber sky estimate -- deliberately, to
     test something independent of however that combination was built.
+    CFrames from DRP 2.0 on have no SKY_EAST/SKY_WEST; for those the
+    masked median of the chosen telescope's sky fibers is used
+    (GetTelData.get_tel_sky).
 
 History::
 
@@ -140,6 +143,9 @@ History::
     -wing; sky-telescope choice now defaults to the FARTHER telescope
     (was nearer), with -near to select the closer one instead of -tel's
     hard override.
+    261215 ksl CFrames from DRP 2.0 on (no SKY_EAST/SKY_WEST): the sky
+        template is the masked median of the chosen telescope's sky
+        fibers, via GetTelData.get_tel_sky.
 
 '''
 
@@ -153,6 +159,7 @@ from astropy.table import Table, vstack, hstack
 from lmfit import Model
 
 from lvm_gaussfit import scifib, check_for_nan, patch_stderr_fraction
+from GetTelData import get_tel_sky
 
 
 def _usage_from_doc(doc):
@@ -644,8 +651,15 @@ def do_all(filename, vel=0.0, outname='', tel_mode='far', tel_override=None, fix
         error = np.where(np.isfinite(error), error, 1e30)
 
     tel, sep_e, sep_w = _pick_sky_telescope(x['PRIMARY'].header, mode=tel_mode, override=tel_override)
-    sky = x[f'SKY_{tel}'].data * 1e16
-    print('Using SKY_%s as the sky template (SCI_SKYE_SEP=%.2f, SCI_SKYW_SEP=%.2f)' % (tel, sep_e, sep_w))
+    # SKY_EAST/SKY_WEST, or for CFrames from DRP 2.0 on (which lack
+    # them) the masked median of that telescope's sky fibers
+    sky_tel = get_tel_sky(x, 'SkyE' if tel == 'EAST' else 'SkyW', np.arange(len(flux)))
+    if sky_tel is None:
+        print('Error: no sky for SKY_%s in %s' % (tel, filename))
+        return
+    sky = sky_tel[0] * 1e16
+    source = 'SKY_%s' % tel if sky_tel[2] != 'median' else 'Sky%s sky-fiber median' % tel[0]
+    print('Using %s as the sky template (SCI_SKYE_SEP=%.2f, SCI_SKYW_SEP=%.2f)' % (source, sep_e, sep_w))
 
     slittab = Table(x['SLITMAP'].data)
     good = scifib(slittab, 'science')

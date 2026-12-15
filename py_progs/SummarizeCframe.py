@@ -22,7 +22,10 @@ Description:
     This script processes multiple CFrame files and computes a summary spectrum
     across all science fibers for each exposure. The output contains one row per
     exposure, with columns for the science flux and both sky telescope spectra
-    (SKY_EAST and SKY_WEST).
+    (SKY_EAST and SKY_WEST). CFrames from DRP 2.0 on no longer contain
+    SKY_EAST/SKY_WEST; for those, the masked median of each telescope's
+    sky fibers is used (GetTelData.get_tel_sky), and the output keeps the
+    SKY_EAST/SKY_WEST names.
 
     Compare with the deprecated SumCframe.py (deprecated/), which combined
     multiple exposures into a single deep spectrum per fiber (averaging
@@ -88,6 +91,9 @@ History::
         shutil, datetime, astropy.coordinates.Galactocentric), found via an
         AST-based unused-import scan; none were referenced anywhere in the
         file.
+    261215 ksl Works on CFrames from DRP 2.0 on (no SKY_EAST/SKY_WEST):
+        get_tel_data() supplies the masked median of the SkyE/SkyW sky
+        fibers instead; no change in this file's code.
 '''
 
 import sys

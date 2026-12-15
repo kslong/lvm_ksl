@@ -98,7 +98,10 @@ the CFrame being reduced -- not the extrapolated SKY_EAST/SKY_WEST
 extensions, which the current production method ignores.  Many other
 tools (``SummarizeCframe.py``, ``GetTelData.py``, ``lvm_skyfit.py``,
 ``Prep4SkyCorr.py``, ``QualCFrame.py``, ...) do read SKY_EAST/SKY_WEST,
-so both are replaced.
+so both are replaced.  CFrames from DRP 2.0 on no longer contain
+SKY_EAST/SKY_WEST or SKYEW/SKYWW; those tools then use the masked
+median of each telescope's good sky fibers (``GetTelData.get_tel_sky``),
+so only the fiber rows need replacing.
 
 For the same telescope on both sides, the FLUX, IVAR, MASK, and LSF
 rows are matched by fiberid (fiber assignment is fixed hardware,

@@ -109,6 +109,10 @@ History::
         still uses QualSFrame.scifib() directly (its flux/mask arrays
         are used for many other fiberids beyond the Sci selection, not
         a clean match for get_tel_data()).
+    261215 ksl CFrames from DRP 2.0 on have no SKY_EAST/SKY_WEST or
+        SKYEW/SKYWW: the sky panels then use the masked median of each
+        telescope's sky fibers (GetTelData.get_tel_sky), label it so,
+        and skip the SCIMED-broadcast note.
 
 '''
 
@@ -416,7 +420,9 @@ science-telescope fibers. The middle panel shows the difference in total sky flu
 telescopes (nearer minus further, matching QualSFrame's convention); the bottom panels show the same
 difference in the same six diagnostic line windows used in QualSFrame.py's residual check and in the
 field-vs-sky plausibility check below ([OII]3727, Hbeta4861, [OIII]4959,5007, Halpha6563,
-[SII]6717,6731, [SIII]9533).
+[SII]6717,6731, [SIII]9533). CFrames from DRP 2.0 on have no SKY_EAST/SKY_WEST; for those the
+masked median of each telescope's sky fibers is used instead, so the top panel shows only those
+medians.
 '''
 
 
@@ -448,6 +454,7 @@ def eval_sky_comparison(filename, outroot=''):
 
     sky_ew = QualSFrame.get_header_value(hdr, 'SKYEW')
     sky_ww = QualSFrame.get_header_value(hdr, 'SKYWW')
+    have_models = sci_data['sky_source'] != 'median'
 
     wav = sci_data['wave']
     mask = sci_data['mask'].astype(bool)
@@ -483,10 +490,16 @@ def eval_sky_comparison(filename, outroot=''):
     gs = GridSpec(4, 3, figure=fig)
 
     ax1 = fig.add_subplot(gs[0, :])
-    ax1.semilogy(wav, sky_e_med, label='SKY_EAST (model)', zorder=1)
-    ax1.semilogy(wav, sky_w_med, label='SKY_WEST (model)', zorder=0)
-    ax1.semilogy(wav, skye_flux_med, label='SkyE fiber FLUX (raw)', zorder=1, ls='--')
-    ax1.semilogy(wav, skyw_flux_med, label='SkyW fiber FLUX (raw)', zorder=0, ls='--')
+    if have_models:
+        ax1.semilogy(wav, sky_e_med, label='SKY_EAST (model)', zorder=1)
+        ax1.semilogy(wav, sky_w_med, label='SKY_WEST (model)', zorder=0)
+        ax1.semilogy(wav, skye_flux_med, label='SkyE fiber FLUX (raw)', zorder=1, ls='--')
+        ax1.semilogy(wav, skyw_flux_med, label='SkyW fiber FLUX (raw)', zorder=0, ls='--')
+    else:
+        # no SKY_EAST/SKY_WEST (DRP 2.0 on): sky_e_med/sky_w_med are the
+        # masked medians of the sky fibers themselves (get_tel_sky)
+        ax1.semilogy(wav, sky_e_med, label='SkyE sky fibers (masked median)', zorder=1)
+        ax1.semilogy(wav, sky_w_med, label='SkyW sky fibers (masked median)', zorder=0)
     ax1.set_xlim(3600, 9600)
     # a log-scale autoscale gets distorted by near-zero/negative noise dips;
     # use the continuum-dominated 1st-99.9th percentile of the positive
@@ -497,7 +510,10 @@ def eval_sky_comparison(filename, outroot=''):
     if len(positive) > 0:
         ax1.set_ylim(*np.nanpercentile(positive, [1, 99.9]))
     ax1.legend()
-    ax1.set_title('SkyE/SkyW sky model vs. raw fiber flux (pre-sky-subtraction)')
+    if have_models:
+        ax1.set_title('SkyE/SkyW sky model vs. raw fiber flux (pre-sky-subtraction)')
+    else:
+        ax1.set_title('SkyE/SkyW sky fibers, masked median (pre-sky-subtraction)')
 
     ax2 = fig.add_subplot(gs[1, :])
     delta = sky_w_med - sky_e_med
@@ -544,7 +560,7 @@ def eval_sky_comparison(filename, outroot=''):
     plt.close(fig)
 
     notes = []
-    if sky_ew is not None and sky_ww is not None and abs(sky_ew - 1.0) < 1e-6 and abs(sky_ww) < 1e-6:
+    if have_models and sky_ew is not None and sky_ww is not None and abs(sky_ew - 1.0) < 1e-6 and abs(sky_ww) < 1e-6:
         notes.append('SKYEW=1.0, SKYWW=0.0 exactly -- SKY_EAST/SKY_WEST may be the flux-cal SCIMED '
                      'broadcast rather than genuine independent per-telescope sky models. Check that '
                      'this exposure was reduced with the "Option A" combine_skies fix.')
@@ -578,7 +594,8 @@ doublet), real spectra as a function of wavelength: the grey band spans the 10th
 the observed field brightness at each wavelength pixel (computed across all ~1800 Sci-telescope
 science fibers), with the field median as a black line; SKY_EAST and SKY_WEST are overlaid as their
 own spectra (median across Sci fibers at each pixel, same as the SkyE/SkyW comparison above, just
-zoomed to these lines), labeled "(near)"/"(far)" for whichever is angularly closer to the science
+zoomed to these lines; for CFrames from DRP 2.0 on, which lack them, the masked median of each
+telescope's sky fibers), labeled "(near)"/"(far)" for whichever is angularly closer to the science
 field this exposure. This asks a different question from that comparison: whether each sky estimate
 is *plausible* relative to what the field actually looks like, not just whether the two telescopes
 agree with each other. If Vela's nebular emission fills the whole science IFU, a sky spectrum sitting
@@ -630,9 +647,13 @@ def eval_field_vs_sky_lines(filename, outroot=''):
 
     sky_e_med = np.nanmedian(np.ma.filled(sky_e, np.nan), axis=0)
     sky_w_med = np.nanmedian(np.ma.filled(sky_w, np.nan), axis=0)
+    if sci_data['sky_source'] == 'median':
+        e_name, w_name = 'SkyE fibers', 'SkyW fibers'
+    else:
+        e_name, w_name = 'SKY_EAST', 'SKY_WEST'
     overlays = [
-        ('SKY_EAST (%s)' % e_tag, sky_e_med, 'tab:blue'),
-        ('SKY_WEST (%s)' % w_tag, sky_w_med, 'tab:orange'),
+        ('%s (%s)' % (e_name, e_tag), sky_e_med, 'tab:blue'),
+        ('%s (%s)' % (w_name, w_tag), sky_w_med, 'tab:orange'),
     ]
     eval_standard.plot_diagnostic_line_panels(axs, wav, flux, overlays=overlays)
 

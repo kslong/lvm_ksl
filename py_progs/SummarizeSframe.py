@@ -222,7 +222,7 @@ def find_top():
     elif os.path.isdir(XRAINBOW):
         loc='Rainbow'
         topdir=XRAINBOW
-    elif ox.path.isdir(XMUSKIE):
+    elif os.path.isdir(XMUSKIE):
         loc='Muskie'
         topdir=XMUSKIE
     else:

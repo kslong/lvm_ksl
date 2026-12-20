@@ -24,6 +24,10 @@ science-fiber-based sky estimate rather than a plain median spectrum; see
 :doc:`sky_from_science` for its documentation, alongside its file-list-driven
 counterpart ``SkySubSci.py``.
 
+A seventh, ``SummarizeSens.py``, summarizes the flux calibration rather than
+spectra: the sensitivity curves of the MOD, STD and SCI methods stored in the
+CFrames (see below).
+
 .. note::
 
    Only ``SummarizeCframe.py`` and ``SummarizeSframe.py`` currently offer a
@@ -507,6 +511,99 @@ in the name means CFrame and SFrame runs do not overwrite each other.
   by spectrograph
 
 
+SummarizeSens.py - Flux-Calibration Sensitivity Summary
+--------------------------------------------------------
+
+This script collects the flux-calibration sensitivity curves of many
+exposures into one file. Each CFrame stores, for each method (MOD, STD and
+SCI), the sensitivity curve of every star and their mean and rms, in the
+tables FLUXCAL_MOD, FLUXCAL_STD and FLUXCAL_SCI on the joined b/r/z
+wavelength grid (0.5 Å). Only those tables, WAVE and the primary header
+are read, not the spectra, so a CFrame costs little to read; the primary
+headers of the three FFrames next to it give the method each channel used.
+
+The MOD curve is the one stored in the CFrame, without telluric absorption:
+the DRP divides it by the telluric transmission of each exposure (from
+``PWV_MED`` and ``SCIAM``) before applying it, and that version is not saved.
+
+**Command line usage**::
+
+    SummarizeSens.py [-h] [-out file_out] [-ver drp_ver] [-drp_all FILE]
+                     [-emin 0] [-bin 5] [-np 1] [exp_start exp_stop delta]
+
+**Options:**
+
+-h
+    Print help and exit.
+
+-ver drp_ver
+    DRP version whose CFrames are read (default: 1.3.2).
+
+-drp_all FILE
+    Read this drpall table instead of the one of ``drp_ver``. Its locations
+    are moved to the redux directory of ``drp_ver``, so the drpall of one
+    version can list the exposures of another.
+
+-emin N
+    Minimum exposure time in seconds to include (default: 0, all).
+
+-bin W
+    Width in Å of the wavelength bins the curves are averaged in
+    (default: 5; 0 keeps the 0.5 Å grid).
+
+-np N
+    Number of processes reading CFrames (default: 1).
+
+-out name
+    Output filename.
+
+**Arguments (optional):**
+
+exp_start, exp_stop, delta
+    Every ``delta``-th exposure between two exposure numbers; without them
+    every exposure of the drpall is read.
+
+**Output:**
+
+A FITS file with the following extensions:
+
+===========  =============  =====================================================
+Extension    Type           Contents
+===========  =============  =====================================================
+PRIMARY      ImageHDU       No data; header records DRPVER, BINWIDTH, NEXP, UNIT, the selection
+WAVE         ImageHDU       1-D wavelength array (bin centres)
+MOD_MEAN     ImageHDU       2-D array (n_exposures × n_wavelengths), mean MOD sensitivity, erg / (ct cm2)
+MOD_RMS      ImageHDU       2-D array, its rms
+STD_MEAN     ImageHDU       2-D array, mean STD sensitivity
+STD_RMS      ImageHDU       2-D array, its rms
+SCI_MEAN     ImageHDU       2-D array, mean SCI sensitivity
+SCI_RMS      ImageHDU       2-D array, its rms
+drp_all      BinTableHDU    drpall metadata for the included exposures, plus the columns below
+===========  =============  =====================================================
+
+Columns added to ``drp_all``:
+
+- ``nstar_mod``, ``nstar_std``, ``nstar_sci``: stars with a sensitivity curve
+- ``fluxcal_cf``: FLUXCAL of the CFrame (the z channel's)
+- ``fluxcal_b``, ``fluxcal_r``, ``fluxcal_z``: FLUXCAL of each FFrame
+  (``MISSING`` if the FFrame is not there)
+- ``fallback_b``, ``fallback_r``, ``fallback_z``: the fallbacks the DRP
+  recorded in that FFrame's COMMENT cards, joined by ``+``
+- ``sciam``, ``pwv_med``, and ``{mod,std,sci}_sen{m,r}_{b,r,z}``, the
+  per-band mean sensitivities and rms from the header
+
+The default output filename follows the pattern
+``XSens_<ver>_<exp_start>_<exp_stop>_<delta>_bin<W>.fits``, or
+``XSens_<ver>_all_bin<W>.fits`` without a selection.
+
+**Use cases:**
+
+- Sensitivity curves per calibration epoch, and their scatter
+- Comparing the MOD, STD and SCI calibrations of the same exposures, in
+  level and in shape
+- Finding exposures whose channels used different methods, or fell back
+
+
 Typical Workflow
 ----------------
 
@@ -670,3 +767,4 @@ See Also
 - :doc:`api/SummarizeSframe/index` - API documentation
 - :doc:`api/SummarizeRings/index` - API documentation
 - :doc:`api/SummarizeSpec/index` - API documentation
+- :doc:`api/SummarizeSens/index` - API documentation

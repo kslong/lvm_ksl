@@ -32,13 +32,14 @@ Description:
 
     Table 'drp_all': the drpall row of each exposure (as SummarizeCframe
     reads it) and, added here:
-      nstar_mod, nstar_std, nstar_sci: stars with a sensitivity curve
-      fluxcal_cf: FLUXCAL of the CFrame (it is the z channel's)
-      fluxcal_b, fluxcal_r, fluxcal_z: FLUXCAL of each FFrame (MISSING
-          if the FFrame is not there)
-      fallback_b, fallback_r, fallback_z: the fallbacks apply_fluxcal
-          recorded in that FFrame's COMMENT cards ('+'-joined; see REASONS)
-      sciam, pwv_med, and {mod,std,sci}_sen{m,r}_{b,r,z} from the header
+
+    - nstar_mod, nstar_std, nstar_sci: stars with a sensitivity curve
+    - fluxcal_cf: FLUXCAL of the CFrame (it is the z channel's)
+    - fluxcal_b, fluxcal_r, fluxcal_z: FLUXCAL of each FFrame (MISSING
+      if the FFrame is not there)
+    - fallback_b, fallback_r, fallback_z: the fallbacks apply_fluxcal
+      recorded in that FFrame's COMMENT cards ('+'-joined; see REASONS)
+    - sciam, pwv_med, and {mod,std,sci}_sen{m,r}_{b,r,z} from the header
 
     Options: -h prints this help and quits; -out file_out changes the output
     file name; -ver drp_ver the DRP version whose CFrames are read (default
